@@ -1,0 +1,242 @@
+{
+  "toolbar": {
+    "tool": {
+      "selection": "範囲選択",
+      "pencil": "鉛筆",
+      "line": "直線",
+      "arrow": "矢印",
+      "rectangle": "四角形",
+      "circle": "円",
+      "marker": "マーカー",
+      "text": "テキスト",
+      "pixelate": "モザイク",
+      "invert": "色反転",
+      "circleCounter": "番号",
+      "icon": "アイコン"
+    },
+    "action": {
+      "undo": "元に戻す",
+      "redo": "やり直し",
+      "copy": "コピー",
+      "save": "保存",
+      "pin": "画面にピン留め",
+      "cancel": "選択を解除"
+    },
+    "hint": {
+      "nothingToUndo": "元に戻す操作はありません",
+      "nothingToRedo": "やり直す操作はありません"
+    }
+  },
+  "common": {
+    "yes": "はい",
+    "no": "いいえ",
+    "cancel": "キャンセル",
+    "close": "閉じる"
+  },
+  "settings": {
+    "title": "F-Shot 設定",
+    "footer": {
+      "reset": "既定値に戻す",
+      "import": "インポート...",
+      "export": "エクスポート...",
+      "apply": "適用",
+      "saveClose": "保存して閉じる"
+    },
+    "tab": {
+      "general": "全般",
+      "appearance": "外観",
+      "tools": "既定のツール",
+      "hotkeys": "ショートカット"
+    },
+    "general": {
+      "savePath": "保存先フォルダー",
+      "savePathPlaceholder": "空欄にすると保存時に確認します",
+      "browse": "参照...",
+      "savePathFixedOn": "確認せずにすぐ保存",
+      "savePathFixedOff": "保存時に保存先を確認",
+      "format": "既定の保存形式",
+      "jpegQuality": "JPG の画質",
+      "startupOn": "Windows 起動時に開始",
+      "startupOff": "Windows 起動時に開始しない",
+      "trayOn": "タスクトレイにアイコンを表示",
+      "trayOff": "タスクトレイのアイコンを隠す",
+      "notifySuccessOn": "撮影・保存の成功時に通知",
+      "notifySuccessOff": "成功時に通知しない",
+      "notifyAbortOn": "キャンセル時に通知",
+      "notifyAbortOff": "キャンセル時に通知しない",
+      "copyOnDoubleClickOn": "ダブルクリックでコピー",
+      "copyOnDoubleClickOff": "ダブルクリックでコピーしない",
+      "saveAfterCopyOn": "コピー後に自動保存",
+      "saveAfterCopyOff": "コピー後に自動保存しない",
+      "copyPathAfterSaveOn": "保存後にファイルパスをコピー",
+      "copyPathAfterSaveOff": "保存後にファイルパスをコピーしない",
+      "undoLimit": "元に戻す/やり直しの履歴数",
+      "undoStepsSuffix": " 回"
+    },
+    "appearance": {
+      "uiColor": "メインのアクセントカラー",
+      "contrastColor": "サブのコントラストカラー",
+      "dimOpacity": "選択範囲外の暗さ",
+      "language": "表示言語",
+      "languageAuto": "自動"
+    },
+    "tools": {
+      "drawColor": "既定の描画色",
+      "userColors": "カスタムパレット",
+      "userColorsHint": "（色見本をクリックして選択。16進コードを入力するかホイールで選んで「色を追加」を押します）",
+      "thickness": "線の太さ",
+      "fontSize": "既定の文字サイズ",
+      "counterSize": "番号バッジのサイズ",
+      "pixelateSize": "モザイクのブロックサイズ",
+      "rectangleRadius": "四角形の角の丸み",
+      "markerSize": "マーカーのサイズ"
+    },
+    "hotkeys": {
+      "intro": "グローバルショートカット（空欄で無効）",
+      "hint": "欄をクリックしてキーの組み合わせを押すと登録されます（もう一度押すと上書き）",
+      "captureGui": "範囲を選んで撮影",
+      "captureFull": "全画面を撮影",
+      "captureCursor": "カーソルのある画面を撮影",
+      "disabledPlaceholder": "（オフ）"
+    },
+    "status": {
+      "error": "エラー: {0}",
+      "applied": "設定を適用しました",
+      "savedApplyFailed": "保存しましたが適用できませんでした: {0}",
+      "resetDone": "既定の設定に戻しました",
+      "importDone": "設定をインポートしました",
+      "exportDone": "設定を {0} にエクスポートしました"
+    },
+    "dialog": {
+      "pickFolder": "保存先フォルダーを選択",
+      "pickImportFile": "インポートする設定ファイルを選択",
+      "resetTitle": "既定の設定に戻しますか？",
+      "resetMessage": "現在の設定がすべて出荷時の値で上書きされます。よろしいですか？"
+    }
+  },
+  "about": {
+    "title": "情報とショートカット",
+    "version": "バージョン {0}",
+    "tagline": "Windows 向けのかわいいスクリーンショットツール。",
+    "shortcutsHeader": "主なショートカット:",
+    "shortcut": {
+      "confirm": "Enter / 左クリック\n· 選択範囲を確定 / 画像を出力",
+      "cancel": "Esc / 右クリック\n· 操作を取り消す / オーバーレイを閉じる",
+      "save": "Ctrl + S\n· 画像をファイルに保存",
+      "copy": "Ctrl + C\n· 画像をクリップボードにコピー",
+      "undoRedo": "Ctrl + Z / Ctrl + Y\n· 元に戻す / やり直し",
+      "tools": "P L A R C M T B I N G S\n· ツールを選択（ツールバーにマウスを置くとヒントを表示）"
+    }
+  },
+  "launcher": {
+    "title": "クイックランチャー",
+    "subtitle": "撮影前にモードと待ち時間を選んでください。",
+    "modeLabel": "撮影モード:",
+    "delayLabel": "待ち時間:",
+    "monitorLabel": "画面:",
+    "start": "撮影開始",
+    "mode": {
+      "gui": "範囲を選択",
+      "full": "全画面",
+      "screen": "指定した画面"
+    },
+    "delay": {
+      "now": "すぐに撮影（0 秒）",
+      "seconds": "{0} 秒後"
+    }
+  },
+  "screen": {
+    "none": "（画面が見つかりません）",
+    "item": "画面 {0}: {1}"
+  },
+  "notify": {
+    "default": "お知らせ",
+    "saved": {
+      "title": "スクリーンショットを保存しました"
+    },
+    "copied": {
+      "title": "コピーしました",
+      "message": "スクリーンショットをクリップボードにコピーしました"
+    },
+    "aborted": {
+      "title": "キャンセルしました",
+      "message": "スクリーンショットの撮影を取り消しました"
+    }
+  },
+  "pin": {
+    "copy": "画像をコピー",
+    "save": "名前を付けて画像を保存...",
+    "rotate": "右に 90° 回転",
+    "resetZoom": "ズームを 100% に戻す",
+    "opacity": "不透明度",
+    "close": "ピン留めを閉じる"
+  },
+  "fileName": {
+    "title": "ファイル名のパターン",
+    "token": {
+      "year": "+ %Y（年）",
+      "month": "+ %m（月）",
+      "day": "+ %d（日）",
+      "hour": "+ %H（時）",
+      "minute": "+ %M（分）",
+      "second": "+ %S（秒）"
+    },
+    "preview": "プレビュー: {0}",
+    "invalidChars": "使用できない文字: {0}"
+  },
+  "color": {
+    "picker": "カラーピッカー",
+    "add": "色を追加"
+  },
+  "tray": {
+    "captureGui": "範囲を選んで撮影",
+    "captureScreen": "画面を撮影",
+    "launcher": "クイックランチャー...",
+    "about": "情報とショートカット",
+    "settings": "設定",
+    "openSaveFolder": "スクリーンショットのフォルダーを開く",
+    "exit": "F-Shot を終了"
+  },
+  "config": {
+    "error": {
+      "writeFailed": "config.json を書き込めませんでした: {0}",
+      "sourceNotFound": "設定ファイルが見つかりません: {0}",
+      "invalidJson": "設定ファイルが不正です（JSON の構文エラー）: {0}",
+      "processFailed": "設定を処理できませんでした: {0}",
+      "resetFailed": "既定の設定に戻せませんでした: {0}",
+      "appNotReady": "アプリはまだ設定を適用できる状態ではありません"
+    }
+  },
+  "cli": {
+    "cmd": {
+      "gui": "対話型オーバーレイを開きます。",
+      "full": "現在の画面全体を撮影し、ファイルまたはクリップボードに出力します。",
+      "screen": "指定した番号の画面を撮影し、ファイルまたはクリップボードに出力します。",
+      "config": "設定ウィンドウを開きます。",
+      "version": "バージョンを表示します。"
+    },
+    "arg": {
+      "delay": "撮影までの待ち時間（ミリ秒）。",
+      "raw": "PNG 画像を生のバイト列として標準出力に書き出します（FR-OUT-09）。",
+      "printGeometry": "選択範囲の座標を標準出力に表示します（FR-OUT-10）。",
+      "path": "画像の保存先ファイルパス。",
+      "clipboard": "ファイルに保存せずクリップボードにコピーします。",
+      "importFlameshot": "flameshot.ini から設定をインポートします（パスは省略可）。",
+      "openDir": "スクリーンショットの保存フォルダーをエクスプローラーで開きます（FR-SYS-007）。",
+      "export": "現在の設定を JSON ファイルにエクスポートします（FR-SYS-013）。",
+      "import": "JSON ファイルから設定をインポートします（FR-SYS-013）。",
+      "reset": "設定を既定値に戻します（FR-SYS-014）。"
+    },
+    "msg": {
+      "openedSaveDir": "保存フォルダーを開きました: {0}",
+      "openDirFailed": "フォルダーを開けませんでした: {0}",
+      "noSaveDir": "保存先フォルダーが設定されていません。",
+      "exported": "設定を {0} にエクスポートしました",
+      "imported": "{0} から設定をインポートしました",
+      "reset": "既定の設定に戻しました。",
+      "flameshotImported": "{0} から Flameshot の設定をインポートしました",
+      "flameshotNotFound": "{0} に flameshot.ini が見つかりません",
+      "parseError": "コマンドライン引数を解析できませんでした: {0}"
+    }
+  }
+}

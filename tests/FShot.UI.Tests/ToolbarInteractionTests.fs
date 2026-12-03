@@ -1,6 +1,8 @@
 module FShot.UI.Tests.ToolbarInteractionTests
 
 open System.Globalization
+open Avalonia.Input
+open FShot.Core.State
 open FShot.Core.Domain
 open FShot.UI.Localization
 open FShot.UI.SkiaCanvas
@@ -48,9 +50,23 @@ let ``UT-TBH-10 tiếng Việt trả về đúng bản dịch`` () =
     Assert.Equal("Bút chì", UiText.get Vi UiText.Keys.toolPencil)
 
 [<Fact>]
-let ``UT-TBH-10 en và ja chưa dịch thì lùi về tiếng Việt`` () =
-    Assert.Equal("Bút chì", UiText.get En UiText.Keys.toolPencil)
-    Assert.Equal("Bút chì", UiText.get Ja UiText.Keys.toolPencil)
+let ``UT-TBH-10 tiếng Anh và tiếng Nhật trả về đúng bản dịch`` () =
+    Assert.Equal("Pencil", UiText.get En UiText.Keys.toolPencil)
+    Assert.Equal("鉛筆", UiText.get Ja UiText.Keys.toolPencil)
+
+[<Fact>]
+let ``UT-L10N-01 mọi khoá có đủ vi, en, ja`` () =
+    for KeyValue (key, entry) in UiText.table do
+        Assert.False(System.String.IsNullOrWhiteSpace entry.Vi, sprintf "%s thiếu vi" key)
+        Assert.False(System.String.IsNullOrWhiteSpace entry.En, sprintf "%s thiếu en" key)
+        Assert.False(System.String.IsNullOrWhiteSpace entry.Ja, sprintf "%s thiếu ja" key)
+
+[<Fact>]
+let ``UT-L10N-02 bảng thiếu bản dịch thì lùi về tiếng Việt`` () =
+    let partial = Map.ofList [ "k", { UiText.Entry.Vi = "Chữ Việt"; UiText.Entry.En = ""; UiText.Entry.Ja = "" } ]
+    Assert.Equal("Chữ Việt", UiText.lookup partial En "k")
+    Assert.Equal("Chữ Việt", UiText.lookup partial Ja "k")
+    Assert.Equal("khong-co", UiText.lookup partial Vi "khong-co")
 
 [<Fact>]
 let ``UT-TBH-10 khoá không tồn tại thì trả về chính khoá`` () =
@@ -62,7 +78,7 @@ let ``UT-TBH-10 khoá không tồn tại thì trả về chính khoá`` () =
 [<InlineData("auto", "ja-JP", "Ja")>]
 [<InlineData("auto", "vi-VN", "Vi")>]
 [<InlineData("auto", "en-US", "En")>]
-[<InlineData("auto", "fr-FR", "Vi")>]
+[<InlineData("auto", "fr-FR", "En")>]
 [<InlineData("", "ja-JP", "Ja")>]
 [<InlineData("vi", "ja-JP", "Vi")>]
 [<InlineData("EN", "ja-JP", "En")>]
@@ -134,3 +150,63 @@ let ``isEnabled chỉ tắt Undo Redo khi lịch sử không cho phép`` () =
     Assert.False(ToolbarInteraction.isEnabled true false (ActionItem RedoAction))
     Assert.True(ToolbarInteraction.isEnabled false false (ActionItem CopyAction))
     Assert.True(ToolbarInteraction.isEnabled false false (ToolItem PencilTool))
+
+// ---------- Bảng phím dùng chung (11_12, mục 1.5) ----------
+
+[<Fact>]
+let ``allItems khớp đúng các nút trên toolbar`` () =
+    Assert.Equal<Set<ToolbarItem>>(Set.ofList allItems, Set.ofList ToolbarInteraction.allItems)
+
+[<Fact>]
+let ``UT-KEY-01 chữ hiển thị trong tooltip giữ nguyên như 11_11`` () =
+    let expected = [
+        ToolItem SelectionTool, "S"; ToolItem PencilTool, "P"; ToolItem LineTool, "L"; ToolItem ArrowTool, "A"
+        ToolItem RectangleTool, "R"; ToolItem CircleTool, "C"; ToolItem MarkerTool, "M"; ToolItem TextTool, "T"
+        ToolItem PixelateTool, "B"; ToolItem InvertTool, "I"; ToolItem CircleCounterTool, "N"; ToolItem IconTool, "G"
+        ActionItem UndoAction, "Ctrl+Z"; ActionItem RedoAction, "Ctrl+Shift+Z"; ActionItem CopyAction, "Ctrl+C"
+        ActionItem SaveAction, "Ctrl+S"; ActionItem PinAction, "Ctrl+P"; ActionItem CancelAction, "Esc"
+    ]
+    for (item, label) in expected do
+        Assert.Equal(Some label, ToolbarInteraction.shortcutLabel item)
+
+[<Fact>]
+let ``UT-KEY-02 Ctrl phải trùng, Shift không ảnh hưởng phím công cụ`` () =
+    Assert.Equal(Some (ToolItem PencilTool), ToolbarInteraction.tryMatch Key.P false false)
+    Assert.Equal(Some (ToolItem PencilTool), ToolbarInteraction.tryMatch Key.P false true)
+    Assert.Equal(Some (ActionItem PinAction), ToolbarInteraction.tryMatch Key.P true false)
+    Assert.Equal(None, ToolbarInteraction.tryMatch Key.L true false)
+
+[<Fact>]
+let ``UT-KEY-03 Undo Redo Copy`` () =
+    Assert.Equal(Some (ActionItem UndoAction), ToolbarInteraction.tryMatch Key.Z true false)
+    Assert.Equal(Some (ActionItem RedoAction), ToolbarInteraction.tryMatch Key.Z true true)
+    Assert.Equal(Some (ActionItem RedoAction), ToolbarInteraction.tryMatch Key.Y true false)
+    Assert.Equal(Some (ActionItem CopyAction), ToolbarInteraction.tryMatch Key.C true false)
+    Assert.Equal(Some (ActionItem CopyAction), ToolbarInteraction.tryMatch Key.Enter false false)
+    Assert.Equal(Some (ToolItem CircleTool), ToolbarInteraction.tryMatch Key.C false false)
+    Assert.Equal(Some (ActionItem SaveAction), ToolbarInteraction.tryMatch Key.S true false)
+    Assert.Equal(Some (ToolItem SelectionTool), ToolbarInteraction.tryMatch Key.S false false)
+
+[<Fact>]
+let ``UT-KEY-04 Esc không gửi sự kiện từ bảng`` () =
+    Assert.Equal(None, ToolbarInteraction.tryMatch Key.Escape false false)
+
+[<Fact>]
+let ``UT-KEY-05 không có hai nút dùng chung một tổ hợp phím`` () =
+    let chords = ToolbarInteraction.allItems |> List.collect ToolbarInteraction.bindings
+    let duplicates = chords |> List.countBy id |> List.filter (fun (_, n) -> n > 1) |> List.map fst
+    Assert.True(List.isEmpty duplicates, sprintf "Tổ hợp bị trùng: %A" duplicates)
+
+[<Fact>]
+let ``UT-KEY-06 nút sang sự kiện OverlayState`` () =
+    Assert.Equal(Some (OverlayEvent.SelectTool PencilTool), ToolbarInteraction.toOverlayEvent (ToolItem PencilTool))
+    Assert.Equal(Some OverlayEvent.Copy, ToolbarInteraction.toOverlayEvent (ActionItem CopyAction))
+    Assert.Equal(Some OverlayEvent.Undo, ToolbarInteraction.toOverlayEvent (ActionItem UndoAction))
+    Assert.Equal(Some (OverlayEvent.ToolbarAction PinAction), ToolbarInteraction.toOverlayEvent (ActionItem PinAction))
+    Assert.Equal(None, ToolbarInteraction.toOverlayEvent (ActionItem CancelAction))
+
+[<Fact>]
+let ``Mọi nút trừ Hủy đều gửi được sự kiện từ bảng`` () =
+    for item in ToolbarInteraction.allItems do
+        if ToolbarInteraction.isDispatchedFromTable item then
+            Assert.True((ToolbarInteraction.toOverlayEvent item).IsSome, sprintf "%A không có sự kiện" item)

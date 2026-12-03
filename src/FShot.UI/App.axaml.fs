@@ -27,6 +27,7 @@ open FShot.UI.SkiaCanvas
 open FShot.UI.Services
 open FShot.UI.Windows
 open FShot.UI.Logging
+open FShot.UI.Localization
 open SkiaSharp
 
 /// Khởi tạo ứng dụng Avalonia, quản lý overlay chụp và tray icon.
@@ -407,6 +408,9 @@ type App() as this =
 
             // Đồng bộ khởi động cùng Windows (StartupLaunch).
             let appConfig = ConfigStore.loadConfig()
+
+            // Đổi ngôn ngữ giao diện ngay (11_13, Q1): chữ trong XAML, menu khay, font đổi theo.
+            Localizer.applySetting appConfig.UiLanguage
             match StartupRegistration.syncStartup appConfig.StartupLaunch with
             | Ok () -> FShotLog.write "[Settings] Startup registration synced"
             | Error err -> FShotLog.write (sprintf "[Settings] Startup sync warning: %s" err)
@@ -531,8 +535,38 @@ type App() as this =
     override this.Initialize() =
         this.InitializeComponent()
 
+    /// Chữ menu khay theo ngôn ngữ hiện hành (11_13, mục 3.3).
+    static member TrayMenuTextForCurrentLanguage() : TrayMenuText =
+        { CaptureGui = Localizer.get "tray.captureGui"
+          CaptureScreen = Localizer.get "tray.captureScreen"
+          CaptureScreenFormat = Localizer.get "screen.item"
+          Launcher = Localizer.get "tray.launcher"
+          About = Localizer.get "tray.about"
+          Settings = Localizer.get "tray.settings"
+          OpenSaveFolder = Localizer.get "tray.openSaveFolder"
+          Exit = Localizer.get "tray.exit"
+          NoScreen = Localizer.get "screen.none" }
+
+    /// Font toàn app theo ngôn ngữ: tiếng Nhật ưu tiên font có chữ Nhật (11_13, mục 5).
+    member private this.ApplyLanguageFont(language: UiLanguage) =
+        let key = box "ContentControlThemeFontFamily"
+        try
+            match Localizer.fontFamilyOverride language with
+            | Some family -> this.Resources[key] <- box (Avalonia.Media.FontFamily(family))
+            | None -> this.Resources.Remove(key) |> ignore
+        with ex ->
+            FShotLog.writeEx "[Localization] Apply language font failed" ex
+
     override this.OnFrameworkInitializationCompleted() =
         FShotLog.write "=== F-Shot UI started ==="
+
+        // Ngôn ngữ giao diện (11_13): đặt trước khi mở cửa sổ nào; đổi lại khi bấm Áp dụng trong Cài đặt.
+        let startupConfig = ConfigStore.loadConfig()
+        Localizer.applySetting startupConfig.UiLanguage
+        this.ApplyLanguageFont(Localizer.current ())
+        Localizer.languageChanged.Add(fun language ->
+            this.ApplyLanguageFont(language)
+            trayService |> Option.iter (fun service -> service.SetMenuText(App.TrayMenuTextForCurrentLanguage())))
 
         // Nạp cấu hình từ %APPDATA%\FShot\config.json
         let configSnapshot = ConfigStore.loadSnapshot()
@@ -635,7 +669,7 @@ type App() as this =
                     else
                         showCaptureOverlay desktop App.CaptureRequest None
                 else
-                    let service = TrayIconService.Create(this, this.DispatchTrayCommand desktop)
+                    let service = TrayIconService.Create(this, this.DispatchTrayCommand desktop, App.TrayMenuTextForCurrentLanguage())
                     trayService <- Some service
 
                     if App.IsDaemon then

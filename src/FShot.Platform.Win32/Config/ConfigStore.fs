@@ -5,6 +5,19 @@ open System.IO
 open System.Threading
 open FShot.Core.Domain
 
+/// Lỗi khi đọc / ghi cấu hình. Tầng UI dịch sang câu hiển thị theo ngôn ngữ (11_13, mục 3.4).
+type ConfigError =
+    /// Không ghi được config.json (kèm thông điệp lỗi hệ thống).
+    | WriteFailed of detail: string
+    /// File cấu hình nguồn không tồn tại.
+    | SourceNotFound of path: string
+    /// File cấu hình nguồn không phải JSON hợp lệ.
+    | InvalidJson of path: string
+    /// Lỗi khác khi xử lý cấu hình.
+    | ProcessFailed of detail: string
+    /// Không ghi được cấu hình mặc định.
+    | ResetFailed of detail: string
+
 /// Mô-đun đọc và ghi cấu hình người dùng tại %APPDATA%\FShot\config.json.
 /// Xem tài liệu 07_04_FileStore.md và 10_08_ConfigStore.md.
 module ConfigStore =
@@ -82,13 +95,13 @@ module ConfigStore =
 
     /// Ghi cấu hình vào file mặc định và báo lỗi chi tiết nếu thất bại (không nuốt exception).
     /// Dùng cho luồng Apply từ cửa sổ Settings để hiển thị thông báo thành công/lỗi cho người dùng.
-    let trySaveConfig (config: AppConfig) : Result<unit, string> =
+    let trySaveConfig (config: AppConfig) : Result<unit, ConfigError> =
         try
             let json = ConfigJson.serialize (config.Normalized())
             writeAtomic defaultConfigFile json
             Ok ()
         with ex ->
-            Error (sprintf "Không thể ghi config.json: %s" ex.Message)
+            Error (WriteFailed ex.Message)
 
     /// Nạp snapshot cấu hình từ %APPDATA%\FShot\config.json dùng cho OverlayState.
     let loadSnapshot () : ConfigSnapshot =
@@ -145,10 +158,10 @@ module ConfigStore =
 
     /// Nạp và xác thực cấu hình từ file nguồn, ghi bản chuẩn hóa sang file đích.
     /// Dùng chung cho import/export; tách tham số đường dẫn để dễ unit-test (FR-SYS-013).
-    let transferConfig (sourceFile: string) (targetFile: string) : Result<unit, string> =
+    let transferConfig (sourceFile: string) (targetFile: string) : Result<unit, ConfigError> =
         try
             if not (File.Exists sourceFile) then
-                Error (sprintf "Không tìm thấy file cấu hình: %s" sourceFile)
+                Error (SourceNotFound sourceFile)
             else
                 let json = File.ReadAllText(sourceFile)
                 match ConfigJson.deserialize json with
@@ -156,26 +169,26 @@ module ConfigStore =
                     saveConfigTo targetFile (cfg.Normalized())
                     Ok ()
                 | None ->
-                    Error (sprintf "File cấu hình không hợp lệ (JSON sai cú pháp): %s" sourceFile)
+                    Error (InvalidJson sourceFile)
         with ex ->
-            Error (sprintf "Không thể xử lý cấu hình: %s" ex.Message)
+            Error (ProcessFailed ex.Message)
 
     /// Xuất cấu hình hiện tại ra file JSON tại đường dẫn chỉ định (FR-SYS-013).
-    let exportConfigTo (filePath: string) : Result<unit, string> =
+    let exportConfigTo (filePath: string) : Result<unit, ConfigError> =
         transferConfig defaultConfigFile filePath
 
     /// Nhập cấu hình từ file JSON chỉ định và ghi đè an toàn vào file mặc định (FR-SYS-013).
-    let importConfigFrom (filePath: string) : Result<unit, string> =
+    let importConfigFrom (filePath: string) : Result<unit, ConfigError> =
         transferConfig filePath defaultConfigFile
 
     /// Ghi cấu hình mặc định ra file chỉ định (dùng chung cho reset; FR-SYS-014).
-    let resetConfigTo (filePath: string) : Result<unit, string> =
+    let resetConfigTo (filePath: string) : Result<unit, ConfigError> =
         try
             saveConfigTo filePath AppConfig.Default
             Ok ()
         with ex ->
-            Error (sprintf "Không thể khôi phục cấu hình mặc định: %s" ex.Message)
+            Error (ResetFailed ex.Message)
 
     /// Khôi phục cấu hình về giá trị mặc định của nhà sản xuất (FR-SYS-014).
-    let resetConfig () : Result<unit, string> =
+    let resetConfig () : Result<unit, ConfigError> =
         resetConfigTo defaultConfigFile

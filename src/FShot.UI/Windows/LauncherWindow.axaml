@@ -1,37 +1,38 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:FShot.UI.Localization"
         x:Class="FShot.UI.Windows.LauncherWindow"
-        Title="Trình phóng nhanh"
+        Title="{l:Tr launcher.title}"
         Width="360"
         Height="300"
         CanResize="False"
         WindowStartupLocation="CenterScreen">
     <StackPanel Margin="24" Spacing="12">
-        <TextBlock Text="Trình phóng nhanh"
+        <TextBlock Text="{l:Tr launcher.title}"
                    FontSize="20"
                    FontWeight="Bold"
                    HorizontalAlignment="Center" />
-        <TextBlock Text="Chọn chế độ và độ trễ trước khi chụp."
+        <TextBlock Text="{l:Tr launcher.subtitle}"
                    TextWrapping="Wrap"
                    HorizontalAlignment="Center"
                    Foreground="Gray" />
 
-        <TextBlock Text="Chế độ chụp:" />
+        <TextBlock Text="{l:Tr launcher.modeLabel}" />
         <ComboBox Name="ModeCombo" />
 
-        <TextBlock Text="Độ trễ:" />
+        <TextBlock Text="{l:Tr launcher.delayLabel}" />
         <ComboBox Name="DelayCombo" />
 
-        <TextBlock Name="MonitorLabel" Text="Màn hình:" />
+        <TextBlock Name="MonitorLabel" Text="{l:Tr launcher.monitorLabel}" />
         <ComboBox Name="MonitorCombo" />
 
         <StackPanel Orientation="Horizontal"
                     HorizontalAlignment="Center"
                     Spacing="12"
                     Margin="0,12,0,0">
-            <Button Content="Bắt đầu chụp"
+            <Button Content="{l:Tr launcher.start}"
                     Click="OnStartClick" />
-            <Button Content="Hủy"
+            <Button Content="{l:Tr common.cancel}"
                     Click="OnCancelClick" />
         </StackPanel>
     </StackPanel>

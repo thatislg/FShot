@@ -25,8 +25,9 @@
 
   <ItemGroup>
     <Compile Include="Logging\FShotLog.fs" />
-    <Compile Include="Cli\CliArguments.fs" />
     <Compile Include="Localization\UiText.fs" />
+    <Compile Include="Localization\Localizer.fs" />
+    <Compile Include="Cli\CliArguments.fs" />
     <Compile Include="SkiaCanvas\ToolbarIcons.fs" />
     <Compile Include="SkiaCanvas\ToolbarInteraction.fs" />
     <Compile Include="SkiaCanvas\ToolbarVisuals.fs" />
@@ -47,6 +48,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Bản dịch giao diện (11_13). LogicalName cố định để UiText.resourceName tìm được. -->
+    <EmbeddedResource Include="Localization\vi.json" LogicalName="FShot.Localization.vi.json" />
+    <EmbeddedResource Include="Localization\en.json" LogicalName="FShot.Localization.en.json" />
+    <EmbeddedResource Include="Localization\ja.json" LogicalName="FShot.Localization.ja.json" />
     <EmbeddedResource Include="Windows\NotificationWindow.axaml" />
     <EmbeddedResource Include="Windows\AboutWindow.axaml" />
     <EmbeddedResource Include="Windows\PinWindow.axaml" />

@@ -1,0 +1,242 @@
+{
+  "toolbar": {
+    "tool": {
+      "selection": "Chọn vùng",
+      "pencil": "Bút chì",
+      "line": "Đường thẳng",
+      "arrow": "Mũi tên",
+      "rectangle": "Hình chữ nhật",
+      "circle": "Hình tròn",
+      "marker": "Bút dạ quang",
+      "text": "Văn bản",
+      "pixelate": "Làm mờ",
+      "invert": "Đảo màu",
+      "circleCounter": "Đánh số",
+      "icon": "Biểu tượng"
+    },
+    "action": {
+      "undo": "Hoàn tác",
+      "redo": "Làm lại",
+      "copy": "Sao chép",
+      "save": "Lưu",
+      "pin": "Ghim lên màn hình",
+      "cancel": "Hủy vùng chọn"
+    },
+    "hint": {
+      "nothingToUndo": "chưa có gì để hoàn tác",
+      "nothingToRedo": "chưa có gì để làm lại"
+    }
+  },
+  "common": {
+    "yes": "Có",
+    "no": "Không",
+    "cancel": "Hủy",
+    "close": "Đóng"
+  },
+  "settings": {
+    "title": "Cài đặt F-Shot",
+    "footer": {
+      "reset": "Khôi phục mặc định",
+      "import": "Nhập...",
+      "export": "Xuất...",
+      "apply": "Áp dụng",
+      "saveClose": "Lưu & Đóng"
+    },
+    "tab": {
+      "general": "Cài đặt chung",
+      "appearance": "Giao diện",
+      "tools": "Công cụ mặc định",
+      "hotkeys": "Phím tắt"
+    },
+    "general": {
+      "savePath": "Thư mục lưu ảnh",
+      "savePathPlaceholder": "Để trống để hỏi khi lưu",
+      "browse": "Duyệt...",
+      "savePathFixedOn": "Lưu tức thì không hỏi lại",
+      "savePathFixedOff": "Hỏi đường dẫn khi lưu",
+      "format": "Định dạng lưu mặc định",
+      "jpegQuality": "Chất lượng ảnh JPG",
+      "startupOn": "Khởi động cùng Windows",
+      "startupOff": "Không khởi động cùng Windows",
+      "trayOn": "Hiển thị icon khay hệ thống",
+      "trayOff": "Ẩn icon khay hệ thống",
+      "notifySuccessOn": "Thông báo khi chụp/lưu thành công",
+      "notifySuccessOff": "Không thông báo khi thành công",
+      "notifyAbortOn": "Thông báo khi hủy thao tác",
+      "notifyAbortOff": "Không thông báo khi hủy",
+      "copyOnDoubleClickOn": "Sao chép khi double-click",
+      "copyOnDoubleClickOff": "Không sao chép khi double-click",
+      "saveAfterCopyOn": "Tự động lưu sau khi copy",
+      "saveAfterCopyOff": "Không tự động lưu sau khi copy",
+      "copyPathAfterSaveOn": "Copy đường dẫn sau khi lưu",
+      "copyPathAfterSaveOff": "Không copy đường dẫn sau khi lưu",
+      "undoLimit": "Giới hạn lịch sử Undo/Redo",
+      "undoStepsSuffix": " bước"
+    },
+    "appearance": {
+      "uiColor": "Màu accent chính",
+      "contrastColor": "Màu tương phản phụ",
+      "dimOpacity": "Độ mờ vùng tối ngoài vùng chọn",
+      "language": "Ngôn ngữ giao diện",
+      "languageAuto": "Tự động"
+    },
+    "tools": {
+      "drawColor": "Màu vẽ mặc định",
+      "userColors": "Bảng màu tự chọn",
+      "userColorsHint": "(bấm vào một ô màu để chọn; gõ hex hoặc chọn trên bánh xe rồi bấm 'Thêm màu')",
+      "thickness": "Độ dày nét vẽ chung",
+      "fontSize": "Cỡ chữ Text mặc định",
+      "counterSize": "Kích thước huy hiệu đếm số",
+      "pixelateSize": "Kích thước khối Mosaic (Pixelate)",
+      "rectangleRadius": "Bán kính bo góc Rectangle",
+      "markerSize": "Kích thước Marker"
+    },
+    "hotkeys": {
+      "intro": "Phím tắt toàn cục (để trống để tắt)",
+      "hint": "Click vào ô rồi bấm tổ hợp phím để ghi (nhấn phím để ghi đè)",
+      "captureGui": "Chụp tương tác GUI",
+      "captureFull": "Chụp toàn màn hình",
+      "captureCursor": "Chụp màn hình tại con trỏ",
+      "disabledPlaceholder": "(tắt)"
+    },
+    "status": {
+      "error": "Lỗi: {0}",
+      "applied": "Đã áp dụng thành công",
+      "savedApplyFailed": "Đã lưu nhưng áp dụng thất bại: {0}",
+      "resetDone": "Đã khôi phục cấu hình mặc định",
+      "importDone": "Đã nhập cấu hình thành công",
+      "exportDone": "Đã xuất cấu hình ra {0}"
+    },
+    "dialog": {
+      "pickFolder": "Chọn thư mục lưu ảnh",
+      "pickImportFile": "Chọn file cấu hình để nhập",
+      "resetTitle": "Khôi phục cấu hình mặc định?",
+      "resetMessage": "Thao tác này sẽ ghi đè toàn bộ cấu hình hiện tại về giá trị xuất xưởng. Bạn có chắc chắn?"
+    }
+  },
+  "about": {
+    "title": "Thông tin & Phím tắt",
+    "version": "Phiên bản {0}",
+    "tagline": "Công cụ chụp màn hình Kawaii cho Windows.",
+    "shortcutsHeader": "Phím tắt chính:",
+    "shortcut": {
+      "confirm": "Enter / Click chuột trái\n· Xác nhận vùng chọn / xuất ảnh",
+      "cancel": "Esc / Click chuột phải\n· Hủy thao tác / đóng overlay",
+      "save": "Ctrl + S\n· Lưu ảnh vào file",
+      "copy": "Ctrl + C\n· Sao chép ảnh vào clipboard",
+      "undoRedo": "Ctrl + Z / Ctrl + Y\n· Hoàn tác / Làm lại",
+      "tools": "P L A R C M T B I N G S\n· Chọn công cụ (rê chuột lên thanh công cụ để xem gợi ý)"
+    }
+  },
+  "launcher": {
+    "title": "Trình phóng nhanh",
+    "subtitle": "Chọn chế độ và độ trễ trước khi chụp.",
+    "modeLabel": "Chế độ chụp:",
+    "delayLabel": "Độ trễ:",
+    "monitorLabel": "Màn hình:",
+    "start": "Bắt đầu chụp",
+    "mode": {
+      "gui": "Vùng chọn (GUI)",
+      "full": "Toàn màn hình",
+      "screen": "Màn hình cụ thể"
+    },
+    "delay": {
+      "now": "Chụp ngay (0 giây)",
+      "seconds": "Trễ {0} giây"
+    }
+  },
+  "screen": {
+    "none": "(không phát hiện màn hình)",
+    "item": "Màn hình {0}: {1}"
+  },
+  "notify": {
+    "default": "Thông báo",
+    "saved": {
+      "title": "Đã lưu ảnh chụp"
+    },
+    "copied": {
+      "title": "Đã sao chép",
+      "message": "Ảnh chụp đã được đưa vào clipboard"
+    },
+    "aborted": {
+      "title": "Đã hủy",
+      "message": "Thao tác chụp màn hình bị hủy"
+    }
+  },
+  "pin": {
+    "copy": "Sao chép ảnh",
+    "save": "Lưu ảnh ra tệp...",
+    "rotate": "Xoay 90° phải",
+    "resetZoom": "Khôi phục 100% zoom",
+    "opacity": "Độ mờ đục",
+    "close": "Đóng ghim"
+  },
+  "fileName": {
+    "title": "Mẫu định dạng tên tệp",
+    "token": {
+      "year": "+ %Y (Năm)",
+      "month": "+ %m (Tháng)",
+      "day": "+ %d (Ngày)",
+      "hour": "+ %H (Giờ)",
+      "minute": "+ %M (Phút)",
+      "second": "+ %S (Giây)"
+    },
+    "preview": "Xem trước: {0}",
+    "invalidChars": "Ký tự không hợp lệ: {0}"
+  },
+  "color": {
+    "picker": "Chọn màu",
+    "add": "Thêm màu"
+  },
+  "tray": {
+    "captureGui": "Chụp màn hình (GUI)",
+    "captureScreen": "Chụp theo màn hình",
+    "launcher": "Trình phóng nhanh...",
+    "about": "Thông tin & Phím tắt",
+    "settings": "Cài đặt",
+    "openSaveFolder": "Mở thư mục ảnh chụp",
+    "exit": "Thoát F-Shot"
+  },
+  "config": {
+    "error": {
+      "writeFailed": "Không thể ghi config.json: {0}",
+      "sourceNotFound": "Không tìm thấy file cấu hình: {0}",
+      "invalidJson": "File cấu hình không hợp lệ (JSON sai cú pháp): {0}",
+      "processFailed": "Không thể xử lý cấu hình: {0}",
+      "resetFailed": "Không thể khôi phục cấu hình mặc định: {0}",
+      "appNotReady": "Ứng dụng chưa sẵn sàng để áp dụng cấu hình"
+    }
+  },
+  "cli": {
+    "cmd": {
+      "gui": "Mở overlay tương tác.",
+      "full": "Chụp toàn bộ màn hình hiện tại và xuất ra file hoặc clipboard.",
+      "screen": "Chụp màn hình chỉ định theo chỉ số và xuất ra file hoặc clipboard.",
+      "config": "Mở cửa sổ cài đặt.",
+      "version": "Hiển thị phiên bản."
+    },
+    "arg": {
+      "delay": "Độ trễ trước khi chụp (mili-giây).",
+      "raw": "Xuất ảnh PNG dạng byte thô ra stdout (FR-OUT-09).",
+      "printGeometry": "In tọa độ hình học vùng chọn ra stdout (FR-OUT-10).",
+      "path": "Đường dẫn file để lưu ảnh.",
+      "clipboard": "Sao chép ảnh vào clipboard thay vì lưu file.",
+      "importFlameshot": "Nhập cấu hình từ file flameshot.ini (đường dẫn tùy chọn).",
+      "openDir": "Mở thư mục lưu ảnh chụp trong Windows Explorer (FR-SYS-007).",
+      "export": "Xuất cấu hình hiện tại ra file JSON (FR-SYS-013).",
+      "import": "Nhập cấu hình từ file JSON (FR-SYS-013).",
+      "reset": "Khôi phục cấu hình về mặc định (FR-SYS-014)."
+    },
+    "msg": {
+      "openedSaveDir": "Đã mở thư mục lưu ảnh: {0}",
+      "openDirFailed": "Lỗi khi mở thư mục: {0}",
+      "noSaveDir": "Chưa cấu hình thư mục lưu ảnh.",
+      "exported": "Đã xuất cấu hình ra {0}",
+      "imported": "Đã nhập cấu hình từ {0}",
+      "reset": "Đã khôi phục cấu hình mặc định.",
+      "flameshotImported": "Đã nhập cấu hình Flameshot từ {0}",
+      "flameshotNotFound": "Không tìm thấy file flameshot.ini tại {0}",
+      "parseError": "Lỗi khi phân tích tham số dòng lệnh: {0}"
+    }
+  }
+}

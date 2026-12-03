@@ -18,6 +18,7 @@ open FShot.Platform.Win32.Screen
 open FShot.Rendering.Skia.Renderers
 open FShot.UI.Cli
 open FShot.UI.Logging
+open FShot.UI.Localization
 open SkiaSharp
 
 module Program =
@@ -220,37 +221,37 @@ module Program =
                     let psi = ProcessStartInfo("explorer.exe", path)
                     psi.UseShellExecute <- true
                     Process.Start(psi) |> ignore
-                    printfn "Đã mở thư mục lưu ảnh: %s" path
+                    printfn "%s" (Localizer.format "cli.msg.openedSaveDir" [ box path ])
                     0
                 with ex ->
-                    printfn "Lỗi khi mở thư mục: %s" ex.Message
+                    printfn "%s" (Localizer.format "cli.msg.openDirFailed" [ box ex.Message ])
                     1
             | None ->
-                printfn "Chưa cấu hình thư mục lưu ảnh."
+                printfn "%s" (Localizer.get "cli.msg.noSaveDir")
                 1
         | ConfigAction.ExportConfig path ->
             match ConfigStore.exportConfigTo path with
             | Ok () ->
-                printfn "Đã xuất cấu hình ra %s" path
+                printfn "%s" (Localizer.format "cli.msg.exported" [ box path ])
                 0
             | Error err ->
-                printfn "%s" err
+                printfn "%s" (ConfigRuntime.describeConfigError err)
                 1
         | ConfigAction.ImportConfig path ->
             match ConfigStore.importConfigFrom path with
             | Ok () ->
-                printfn "Đã nhập cấu hình từ %s" path
+                printfn "%s" (Localizer.format "cli.msg.imported" [ box path ])
                 0
             | Error err ->
-                printfn "%s" err
+                printfn "%s" (ConfigRuntime.describeConfigError err)
                 1
         | ConfigAction.ResetConfig ->
             match ConfigStore.resetConfig() with
             | Ok () ->
-                printfn "Đã khôi phục cấu hình mặc định."
+                printfn "%s" (Localizer.get "cli.msg.reset")
                 0
             | Error err ->
-                printfn "%s" err
+                printfn "%s" (ConfigRuntime.describeConfigError err)
                 1
 
     [<EntryPoint; STAThread>]
@@ -266,6 +267,8 @@ module Program =
         tryAttachConsole() |> ignore
 
         let appConfig = ConfigStore.loadConfig()
+        // Ngôn ngữ cho --help và thông báo dòng lệnh (11_13, Q3) — đặt trước khi phân tích tham số.
+        Localizer.applySetting appConfig.UiLanguage
         let config = appConfig.ToSnapshot()
         App.ConfigSnapshot <- config
         FShotLog.write (sprintf "Main entry: Config loaded: Tool=%A, Color=%s, Thickness=%.1f, SavePath=%A, Close=%b, Startup=%b, ShowDesktopNotification=%b, ShowAbortNotification=%b, DisabledTrayIcon=%b"
@@ -300,10 +303,10 @@ module Program =
             | Some cfg ->
                 ConfigStore.saveConfig cfg
                 FShotLog.write (sprintf "[Config] Imported Flameshot config from %s" path)
-                printfn "Đã nhập cấu hình Flameshot từ %s" path
+                printfn "%s" (Localizer.format "cli.msg.flameshotImported" [ box path ])
             | None ->
                 FShotLog.write (sprintf "[Config] Flameshot config not found at %s" path)
-                printfn "Không tìm thấy file flameshot.ini tại %s" path
+                printfn "%s" (Localizer.format "cli.msg.flameshotNotFound" [ box path ])
             System.Environment.Exit(0)
         | None -> ()
 

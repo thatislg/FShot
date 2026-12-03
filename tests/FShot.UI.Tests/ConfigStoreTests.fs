@@ -149,7 +149,7 @@ let ``ConfigStore transferConfig sao chep cau hinh nguon sang dich`` () =
             Assert.Equal("C:\\Shots", loaded.SavePath)
             Assert.Equal("#123456", loaded.DrawColor)
             Assert.Equal(75, loaded.JpegQuality)
-        | Error err -> Assert.Fail("transferConfig unexpectedly failed: " + err)
+        | Error err -> Assert.Fail(sprintf "transferConfig unexpectedly failed: %A" err)
     finally
         if Directory.Exists tempDir then Directory.Delete(tempDir, true)
 
@@ -181,6 +181,6 @@ let ``ConfigStore resetConfigTo ghi cau hinh mac dinh`` () =
             Assert.Equal(AppConfig.Default.DrawColor, loaded.DrawColor)
             Assert.Equal(AppConfig.Default.DrawThickness, loaded.DrawThickness)
             Assert.Equal(AppConfig.Default.JpegQuality, loaded.JpegQuality)
-        | Error err -> Assert.Fail("resetConfigTo unexpectedly failed: " + err)
+        | Error err -> Assert.Fail(sprintf "resetConfigTo unexpectedly failed: %A" err)
     finally
         if Directory.Exists tempDir then Directory.Delete(tempDir, true)
