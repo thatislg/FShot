@@ -183,14 +183,27 @@ module Toolbar =
         else
             Avalonia.Rect(tb.X + toolbarPadding, tb.Y + toolbarPadding + offset, toolbarButtonSize, toolbarButtonSize)
 
+    /// Chỉ số nút dưới điểm (0..totalItemCount-1), hoặc None nếu ở nền/khe hở/ngoài toolbar.
+    let hitIndex (tb: Avalonia.Rect) (point: Avalonia.Point) : int option =
+        if not (tb.Contains point) then
+            None
+        else
+            [ 0 .. totalItemCount - 1 ]
+            |> List.tryFind (fun i -> (itemRect tb i).Contains(point))
+
+    /// Vị trí của một nút trên toolbar (dùng cho trạng thái hover theo chỉ số).
+    let indexOf (item: ToolbarItem) : int option =
+        match item with
+        | ToolItem tool -> List.tryFindIndex ((=) tool) tools
+        | ActionItem action ->
+            List.tryFindIndex ((=) action) actions
+            |> Option.map (fun i -> toolCount + i)
+
     let hitTool (tb: Avalonia.Rect) (point: Avalonia.Point) : ToolbarHit option =
         if not (tb.Contains point) then
             None
         else
-            let hitIndex =
-                [ 0 .. totalItemCount - 1 ]
-                |> List.tryFind (fun i -> (itemRect tb i).Contains(point))
-            match hitIndex with
+            match hitIndex tb point with
             | Some i when i < toolCount ->
                 Some (ToolbarHit.ToolHit (List.item i tools))
             | Some i when i >= toolCount && i < totalItemCount ->
@@ -198,24 +211,67 @@ module Toolbar =
             | _ ->
                 None
 
+    /// Nút tại chỉ số i (theo thứ tự vẽ).
+    let itemAt (i: int) : ToolbarItem option =
+        if i >= 0 && i < toolCount then Some (ToolItem (List.item i tools))
+        elif i >= toolCount && i < totalItemCount then Some (ActionItem (List.item (i - toolCount) actions))
+        else None
+
+    /// Góc trên-trái của tooltip (11_11, mục 6.4).
+    /// Đặt về phía xa vùng chọn; không đủ chỗ thì lật sang phía đối diện; cuối cùng kẹp trong canvas.
+    let tooltipOrigin
+        (placement: ToolbarPlacement)
+        (tb: Avalonia.Rect)
+        (button: Avalonia.Rect)
+        (size: Avalonia.Size)
+        (canvasWidth: float)
+        (canvasHeight: float)
+        : Avalonia.Point =
+
+        let gap = ToolbarVisuals.tooltipGap
+        let margin = ToolbarVisuals.tooltipEdgeMargin
+        let below = tb.Bottom + gap
+        let above = tb.Y - gap - size.Height
+        let right = tb.Right + gap
+        let left = tb.X - gap - size.Width
+        let centeredX = button.Center.X - size.Width / 2.0
+        let centeredY = button.Center.Y - size.Height / 2.0
+
+        let x, y =
+            match placement with
+            | BottomHorizontal ->
+                centeredX, (if below + size.Height <= canvasHeight - margin then below else above)
+            | TopHorizontal ->
+                centeredX, (if above >= margin then above else below)
+            | RightVertical ->
+                (if right + size.Width <= canvasWidth - margin then right else left), centeredY
+            | LeftVertical ->
+                (if left >= margin then left else right), centeredY
+
+        let clamp (v: float) (length: float) (limit: float) =
+            let maxV = limit - margin - length
+            if maxV < margin then margin else max margin (min v maxV)
+
+        Avalonia.Point(clamp x size.Width canvasWidth, clamp y size.Height canvasHeight)
+
+    /// Vẽ toolbar.
+    /// palette: bảng màu suy từ tuỳ chỉnh của người dùng (11_11 mục 5.1).
+    /// hoveredIndex / pressedIndex: nút đang được rê chuột / đang nhấn (chỉ nút bật).
+    /// iconScale: hệ số phóng icon của từng nút (11_11 mục 5.3).
     let draw
         (context: DrawingContext)
         (tb: Avalonia.Rect)
+        (palette: ToolbarPalette)
         (currentTool: ToolKind)
         (canUndo: bool)
-        (canRedo: bool) =
+        (canRedo: bool)
+        (hoveredIndex: int option)
+        (pressedIndex: int option)
+        (iconScale: int -> float) =
 
-        // Màu theo Design Tokens (12_01_DesignTokens.md).
-        let bgColor = Avalonia.Media.Color.FromArgb(0xFAuy, 0xFFuy, 0xFDuy, 0xF9uy)  // Toolbar.BackgroundColor #FFFDF9, opacity 0.98
-        let borderColor = Avalonia.Media.Color.FromRgb(0xE2uy, 0xE8uy, 0xF0uy)          // Toolbar.BorderColor
-        let shadowColor = Avalonia.Media.Color.FromArgb(0x1Auy, 0uy, 0uy, 0uy)         // Toolbar.ShadowColor, opacity 10%
-        let activeAccent = Avalonia.Media.Color.FromRgb(0x38uy, 0xBDuy, 0xF8uy)      // ToolButton.Active.Background #38BDF8
-        let activeBorderColor = Avalonia.Media.Color.FromRgb(0x1Duy, 0x4Euy, 0xD8uy)   // ToolButton.Active.BorderColor #1D4ED8
-
-        let backgroundBrush = new SolidColorBrush(bgColor)
-        let borderPen = new Pen(new SolidColorBrush(borderColor), 1.0)
-        let shadowBrush = new SolidColorBrush(shadowColor)
-        let activeBorderPen = new Pen(new SolidColorBrush(activeBorderColor), 2.0)
+        let backgroundBrush = new SolidColorBrush(palette.Background)
+        let borderPen = new Pen(new SolidColorBrush(palette.Border), 1.0)
+        let shadowBrush = new SolidColorBrush(palette.Shadow)
 
         // Bóng đổ mềm (hộp bóng đơn giản, lệch xuống 4px).
         let shadowRect = Avalonia.Rect(tb.X + 2.0, tb.Y + 4.0, tb.Width, tb.Height)
@@ -227,23 +283,42 @@ module Toolbar =
 
         let drawItem (i: int) (pathOpt: string option) (isActive: bool) (enabled: bool) (label: string) =
             let buttonRect = itemRect tb i
+            let cornerRadius = 6.0f
+            let isHover = enabled && hoveredIndex = Some i
+            let isPressed = enabled && pressedIndex = Some i
+            let isDanger = label = "CancelAction"
+
+            // Viền 1px nằm gọn trong nút (lệch 0.5px để nét sắc).
+            let drawThinBorder (color: Avalonia.Media.Color) =
+                let r = Avalonia.Rect(buttonRect.X + 0.5, buttonRect.Y + 0.5, buttonRect.Width - 1.0, buttonRect.Height - 1.0)
+                context.DrawRectangle(null, new Pen(new SolidColorBrush(color), 1.0), r, float cornerRadius, float cornerRadius)
 
             if isActive && enabled then
-                let activeBg = new SolidColorBrush(activeAccent)
-                let cornerRadius = 6.0f
-                context.FillRectangle(activeBg, buttonRect, cornerRadius)
+                let fill = if isHover then palette.ActiveHoverFill else palette.ActiveFill
+                context.FillRectangle(new SolidColorBrush(fill), buttonRect, cornerRadius)
 
                 let borderRect = Avalonia.Rect(buttonRect.X - 1.0, buttonRect.Y - 1.0, buttonRect.Width + 2.0, buttonRect.Height + 2.0)
-                let roundedActiveBorderPen = new Pen(new SolidColorBrush(activeBorderColor), 2.0, lineJoin = PenLineJoin.Round)
+                let roundedActiveBorderPen = new Pen(new SolidColorBrush(palette.ActiveBorder), 2.0, lineJoin = PenLineJoin.Round)
                 context.DrawRectangle(null, roundedActiveBorderPen, borderRect, float cornerRadius, float cornerRadius)
+            elif isPressed then
+                let fill = if isDanger then palette.DangerPressedFill else palette.PressedFill
+                let border = if isDanger then palette.DangerHoverBorder else palette.PressedBorder
+                context.FillRectangle(new SolidColorBrush(fill), buttonRect, cornerRadius)
+                drawThinBorder border
+            elif isHover then
+                let fill = if isDanger then palette.DangerHoverFill else palette.HoverFill
+                let border = if isDanger then palette.DangerHoverBorder else palette.HoverBorder
+                context.FillRectangle(new SolidColorBrush(fill), buttonRect, cornerRadius)
+                drawThinBorder border
 
             match pathOpt with
             | Some pathData ->
                 let geometry = StreamGeometry.Parse(pathData)
-                let bounds = geometry.Bounds
-                FShotLog.write (sprintf "[Toolbar] Drawing icon %s bounds=%A button=%A" label bounds buttonRect)
+                // Không log mỗi lần vẽ icon: hover/phóng icon vẽ lại toolbar tới ~60 lần/giây.
                 use _transform =
-                    let iconSize = 24.0
+                    // Nút tắt không phóng (11_11 mục 5.3).
+                    let scaleFactor = if enabled then iconScale i else 1.0
+                    let iconSize = ToolbarVisuals.baseIconSize * scaleFactor
                     let iconOffsetX = buttonRect.Center.X - iconSize / 2.0
                     let iconOffsetY = buttonRect.Center.Y - iconSize / 2.0
                     let scale = iconSize / 32.0
@@ -472,7 +547,7 @@ module Toolbar =
                         if not enabled then
                             Avalonia.Media.Color.FromArgb(0x66uy, 0x94uy, 0xA3uy, 0xB8uy)
                         elif isActive then
-                            ToolbarIcons.activeIconColor
+                            palette.ActiveIcon
                         else
                             ToolbarIcons.defaultIconColor
 
@@ -486,7 +561,7 @@ module Toolbar =
         let separatorThickness = 1.0
         let toolSpan = float toolCount * toolbarButtonSize + float (toolCount - 1) * toolbarGap
         let sepOffset = toolSpan + groupGap
-        let sepColor = Avalonia.Media.Color.FromRgb(0xE2uy, 0xE8uy, 0xF0uy)
+        let sepColor = palette.Separator
         let sepBrush = new SolidColorBrush(sepColor)
         let sepLength = toolbarButtonSize + toolbarPadding * 2.0 - 8.0
         if isHorizontal then
@@ -570,6 +645,52 @@ type CaptureCanvas() as this =
     let mutable sizeIndicatorText: string option = None
     let mutable sizeIndicatorGeneration = 0
     let mutable sizeIndicatorPosition: Avalonia.Point option = None
+
+    // Con trỏ chuột (11_11, mục 4.2): tạo sẵn từng loại một lần, chỉ gán lại khi loại thay đổi.
+    let cursorCache = System.Collections.Generic.Dictionary<CursorKind, Avalonia.Input.Cursor>()
+    let mutable currentCursorKind = CrossCursor
+
+    let cursorFor (kind: CursorKind) : Avalonia.Input.Cursor =
+        match cursorCache.TryGetValue kind with
+        | true, cursor -> cursor
+        | _ ->
+            let cursorType =
+                match kind with
+                | CrossCursor -> StandardCursorType.Cross
+                | MoveCursor -> StandardCursorType.SizeAll
+                | HandCursor -> StandardCursorType.Hand
+                | ArrowCursor -> StandardCursorType.Arrow
+                | TopLeftCornerCursor -> StandardCursorType.TopLeftCorner
+                | TopRightCornerCursor -> StandardCursorType.TopRightCorner
+                | NorthSouthCursor -> StandardCursorType.SizeNorthSouth
+                | WestEastCursor -> StandardCursorType.SizeWestEast
+            let cursor = new Avalonia.Input.Cursor(cursorType)
+            cursorCache[kind] <- cursor
+            cursor
+
+    // Hover / nhấn / phóng icon trên toolbar (11_11, mục 3 và 5.3). Trạng thái thuần hiển thị, không thuộc OverlayState.
+    let mutable hoveredIndex: int option = None
+    let mutable pressedIndex: int option = None
+    let iconScales: float[] = Array.create Toolbar.totalItemCount 1.0
+    /// Chuyển động đang chạy của từng nút: (giá trị đầu, giá trị đích, mốc bắt đầu, thời lượng ms, đường cong).
+    let iconAnims: (float * float * int64 * float * Easing) option[] = Array.create Toolbar.totalItemCount None
+    /// Bộ hẹn giờ khung hình: chỉ chạy khi có icon đang chuyển động, tự dừng khi xong.
+    let mutable frameTimer: DispatcherTimer option = None
+    /// Bảng màu toolbar, tính lại khi màu cấu hình thay đổi.
+    let mutable paletteCache: (FShot.Core.Geometry.Color * FShot.Core.Geometry.Color * ToolbarPalette) option = None
+
+    let elapsedMsSince (start: int64) (now: int64) =
+        float (now - start) * 1000.0 / float Stopwatch.Frequency
+
+    // Tooltip gợi ý phím tắt (11_11, mục 6).
+    /// Nút đang dưới chuột (kể cả nút tắt) — ứng viên hiện tooltip.
+    let mutable tooltipCandidate: int option = None
+    /// Nút đang hiện tooltip.
+    let mutable tooltipIndex: int option = None
+    /// Tăng mỗi lần ẩn/đổi ứng viên để huỷ các lần hẹn giờ hiện tooltip cũ.
+    let mutable tooltipGeneration = 0
+    /// Thời điểm tooltip ẩn gần nhất (dùng cho chế độ "warm").
+    let mutable tooltipHiddenAt = 0L
 
     /// Sự kiện khi state thay đổi.
     let stateChanged = Event<unit>()
@@ -1002,6 +1123,9 @@ type CaptureCanvas() as this =
     /// Hiển thị TextBox tạm tại vị trí (virtual screen space) để nhập text.
     member private this.ShowTextInput(position: FShot.Core.Geometry.Point) =
         this.HideTextInput()
+        // Đang gõ chữ: không hiện tooltip đè lên vùng gõ IME.
+        tooltipCandidate <- None
+        this.HideTooltip()
 
         let tb = new TextBox()
         tb.AcceptsReturn <- true
@@ -1145,6 +1269,8 @@ type CaptureCanvas() as this =
 
     override this.OnPointerPressed(e: PointerPressedEventArgs) =
         base.OnPointerPressed(e)
+        // Nhấn chuột: ẩn tooltip, không hiện lại cho tới khi sang nút khác (11_11, mục 6.3).
+        this.HideTooltip()
 
         let avPoint = e.GetPosition(this)
         let point = this.ToVirtualPoint(e)
@@ -1179,6 +1305,13 @@ type CaptureCanvas() as this =
             match toolbarBounds with
             | Some tb when tb.Contains avPoint ->
                 this.CommitOrCancelTextInput()
+                // Hiệu ứng nhấn: icon lún nhỏ lại (chỉ nút đang được hover, tức nút đang bật).
+                Toolbar.hitIndex tb avPoint
+                |> Option.filter (fun i -> hoveredIndex = Some i)
+                |> Option.iter (fun i ->
+                    pressedIndex <- Some i
+                    this.AnimateIcon(i, ToolbarVisuals.pressedScale, ToolbarVisuals.pressDurationMs, Easing.Linear)
+                    this.InvalidateVisual())
                 match Toolbar.hitTool tb avPoint with
                 | Some hit ->
                     match hit with
@@ -1207,13 +1340,289 @@ type CaptureCanvas() as this =
 
                     this.Dispatch(PointerPressed(point))
 
-    override this.OnPointerMoved(e: PointerEventArgs) =
-        base.OnPointerMoved(e)
-        let point = this.ToVirtualPoint(e)
+    /// Bảng màu toolbar suy từ UiColor / ContrastUiColor của người dùng (11_11, mục 5.1).
+    member private this.ToolbarPalette() : ToolbarPalette =
+        let ui, contrast =
+            match overlayState with
+            | Some s -> s.Config.UiColor, s.Config.ContrastUiColor
+            | None -> ConfigSnapshot.Default.UiColor, ConfigSnapshot.Default.ContrastUiColor
+        match paletteCache with
+        | Some (cachedUi, cachedContrast, palette) when cachedUi = ui && cachedContrast = contrast -> palette
+        | _ ->
+            let palette = ToolbarVisuals.derivePalette ui contrast
+            paletteCache <- Some (ui, contrast, palette)
+            palette
 
-        this.Dispatch(PointerMoved(point))
+    /// Hệ số phóng hiện tại của icon thứ i tại thời điểm now.
+    member private this.IconScaleAt(i: int, now: int64) : float =
+        match iconAnims[i] with
+        | Some (startValue, target, start, durationMs, easing) ->
+            ToolbarVisuals.animatedValue startValue target (elapsedMsSince start now) durationMs easing
+        | None -> iconScales[i]
 
-        // Cập nhật con trỏ chuột linh hoạt theo vị trí:
+    /// Bắt đầu chuyển động phóng icon thứ i tới giá trị đích, tiếp nối từ giá trị hiện tại (không giật).
+    member private this.AnimateIcon(i: int, target: float, durationMs: float, easing: Easing) =
+        if i >= 0 && i < iconScales.Length then
+            let now = Stopwatch.GetTimestamp()
+            let current = this.IconScaleAt(i, now)
+            if abs (current - target) < 0.001 then
+                iconScales[i] <- target
+                iconAnims[i] <- None
+            else
+                iconScales[i] <- current
+                iconAnims[i] <- Some (current, target, now, durationMs, easing)
+                this.EnsureFrameTimer()
+
+    member private this.EnsureFrameTimer() =
+        match frameTimer with
+        | Some timer ->
+            if not timer.IsEnabled then timer.Start()
+        | None ->
+            let timer = DispatcherTimer()
+            timer.Interval <- TimeSpan.FromMilliseconds 16.0
+            timer.Tick.Add(fun _ -> this.OnFrameTick())
+            frameTimer <- Some timer
+            timer.Start()
+
+    /// Mỗi khung hình: cập nhật hệ số phóng, vẽ lại; không còn chuyển động thì dừng bộ hẹn giờ.
+    member private this.OnFrameTick() =
+        let now = Stopwatch.GetTimestamp()
+        let mutable running = false
+        for i in 0 .. iconAnims.Length - 1 do
+            match iconAnims[i] with
+            | Some (_, target, start, durationMs, _) ->
+                if elapsedMsSince start now >= durationMs then
+                    iconScales[i] <- target
+                    iconAnims[i] <- None
+                else
+                    iconScales[i] <- this.IconScaleAt(i, now)
+                    running <- true
+            | None -> ()
+        this.InvalidateVisual()
+        if not running then
+            frameTimer |> Option.iter (fun timer -> timer.Stop())
+
+    /// Đổi nút đang hover: nút cũ thu nhỏ lại, nút mới phóng to.
+    member private this.SetHoveredIndex(newHover: int option) =
+        if newHover <> hoveredIndex then
+            hoveredIndex
+            |> Option.iter (fun i ->
+                if pressedIndex <> Some i then
+                    this.AnimateIcon(i, ToolbarVisuals.restScale, ToolbarVisuals.leaveDurationMs, Easing.EaseInOut))
+            newHover
+            |> Option.iter (fun i ->
+                this.AnimateIcon(i, ToolbarVisuals.hoverScale, ToolbarVisuals.enterDurationMs, Easing.EaseOut))
+            hoveredIndex <- newHover
+            this.InvalidateVisual()
+
+    /// Cập nhật hover theo vị trí chuột (tọa độ control). Đang kéo thì không hover (11_11, mục 3.3).
+    /// Chỉ nút đang bật mới được tô sáng và phóng icon.
+    member private this.UpdateHover(avPoint: Avalonia.Point) =
+        let target =
+            if this.IsDragging() then NotOnToolbar
+            else this.ToolbarTargetAt avPoint
+        let newHover =
+            match target with
+            | EnabledButton item -> Toolbar.indexOf item
+            | _ -> None
+        this.SetHoveredIndex newHover
+
+        // Tooltip hiện cho cả nút tắt (kèm ghi chú), nhưng không hiện khi đang gõ chữ (tránh đè vùng gõ IME).
+        let tooltipTarget =
+            if textBox.IsSome then None
+            else
+                match target with
+                | EnabledButton item
+                | DisabledButton item -> Toolbar.indexOf item
+                | _ -> None
+        this.UpdateTooltipCandidate tooltipTarget
+
+    /// Ẩn tooltip và huỷ lần hẹn hiện đang chờ. Không hiện lại cho tới khi chuột sang nút khác.
+    member private this.HideTooltip() =
+        tooltipGeneration <- tooltipGeneration + 1
+        if tooltipIndex.IsSome then
+            tooltipIndex <- None
+            tooltipHiddenAt <- Stopwatch.GetTimestamp()
+            this.InvalidateVisual()
+
+    /// Đổi ứng viên tooltip (11_11, mục 6.3): lần đầu chờ 450 ms; đang hiện hoặc vừa ẩn (< 600 ms) thì hiện ngay.
+    member private this.UpdateTooltipCandidate(candidate: int option) =
+        if candidate <> tooltipCandidate then
+            let wasShowing = tooltipIndex.IsSome
+            this.HideTooltip()
+            tooltipCandidate <- candidate
+            match candidate with
+            | Some i ->
+                let recentlyHidden =
+                    tooltipHiddenAt <> 0L
+                    && elapsedMsSince tooltipHiddenAt (Stopwatch.GetTimestamp()) <= ToolbarVisuals.tooltipWarmWindowMs
+                if wasShowing || recentlyHidden then
+                    tooltipIndex <- Some i
+                    this.InvalidateVisual()
+                else
+                    let gen = tooltipGeneration
+                    async {
+                        do! Async.Sleep ToolbarVisuals.tooltipDelayMs
+                        Dispatcher.UIThread.Post(fun () ->
+                            if tooltipGeneration = gen
+                               && tooltipCandidate = Some i
+                               && textBox.IsNone
+                               && not (this.IsDragging()) then
+                                tooltipIndex <- Some i
+                                this.InvalidateVisual())
+                    }
+                    |> Async.Start
+            | None -> ()
+
+    /// Vẽ tooltip "Tên công cụ [phím]" cạnh nút đang hover (11_11, mục 6.1, 6.4, 6.5).
+    member private this.RenderTooltip(context: DrawingContext) =
+        match tooltipIndex, overlayState with
+        | Some i, Some s ->
+            match s.Selection.State, Toolbar.itemAt i with
+            | SelectionState.Selected, Some item ->
+                let scale =
+                    match captureResult with
+                    | Some result -> result.ScaleFactor.Value
+                    | None -> 1.0
+                let localBounds = this.ToControlRect s.Selection.Bounds
+                let canvasW = this.Bounds.Width
+                let canvasH = this.Bounds.Height
+                let placement = Toolbar.choosePlacement localBounds scale canvasW canvasH
+                let tb = Toolbar.bounds scale localBounds canvasW canvasH
+                let button = Toolbar.itemRect tb i
+
+                let palette = this.ToolbarPalette()
+                let culture = System.Globalization.CultureInfo.CurrentUICulture
+                let language = FShot.UI.Localization.UiText.resolveLanguage s.Config.UiLanguage culture
+                let tr (key: string) = FShot.UI.Localization.UiText.get language key
+                let enabled = ToolbarInteraction.isEnabled s.History.CanUndo s.History.CanRedo item
+                let textColor = palette.TooltipText
+                let withAlpha (a: byte) (c: Avalonia.Media.Color) = Avalonia.Media.Color.FromArgb(a, c.R, c.G, c.B)
+
+                let makeText (text: string) (family: string) (size: float) (weight: Avalonia.Media.FontWeight) (color: Avalonia.Media.Color) =
+                    new FormattedText(
+                        text,
+                        culture,
+                        Avalonia.Media.FlowDirection.LeftToRight,
+                        new Typeface(Avalonia.Media.FontFamily(family), Avalonia.Media.FontStyle.Normal, weight),
+                        size,
+                        new SolidColorBrush(color))
+
+                let nameFont = ToolbarVisuals.tooltipFontFamily language
+                let nameText = makeText (tr (ToolbarInteraction.textKey item)) nameFont 13.0 Avalonia.Media.FontWeight.Normal textColor
+                let keyText =
+                    ToolbarInteraction.shortcutLabel item
+                    |> Option.map (fun k -> makeText k ToolbarVisuals.keycapFontFamily 11.0 Avalonia.Media.FontWeight.SemiBold (withAlpha 0xE6uy textColor))
+                let noteText =
+                    if enabled then None
+                    else
+                        ToolbarInteraction.disabledHintKey item
+                        |> Option.map (fun key -> makeText ("· " + tr key) nameFont 11.0 Avalonia.Media.FontWeight.Normal (withAlpha 0x8Cuy textColor))
+
+                let padX, padY, gap = 8.0, 4.0, 8.0
+                let keyPadX, keyPadY = 5.0, 1.0
+                let keyBoxW = keyText |> Option.map (fun t -> t.Width + keyPadX * 2.0) |> Option.defaultValue 0.0
+                let keyBoxH = keyText |> Option.map (fun t -> t.Height + keyPadY * 2.0) |> Option.defaultValue 0.0
+                let noteH = noteText |> Option.map (fun t -> t.Height) |> Option.defaultValue 0.0
+                let noteW = noteText |> Option.map (fun t -> gap + t.Width) |> Option.defaultValue 0.0
+                let width =
+                    padX + nameText.Width
+                    + (if keyText.IsSome then gap + keyBoxW else 0.0)
+                    + noteW + padX
+                let height = (List.max [ nameText.Height; keyBoxH; noteH ]) + padY * 2.0
+
+                let origin = Toolbar.tooltipOrigin placement tb button (Avalonia.Size(width, height)) canvasW canvasH
+                let rect = Avalonia.Rect(origin.X, origin.Y, width, height)
+                let centerY = rect.Y + height / 2.0
+
+                context.FillRectangle(new SolidColorBrush(palette.TooltipBackground), rect, 6.0f)
+                let afterName = rect.X + padX + nameText.Width
+                context.DrawText(nameText, Avalonia.Point(rect.X + padX, centerY - nameText.Height / 2.0))
+
+                let afterKey =
+                    match keyText with
+                    | Some t ->
+                        let boxX = afterName + gap
+                        let box = Avalonia.Rect(boxX, centerY - keyBoxH / 2.0, keyBoxW, keyBoxH)
+                        context.FillRectangle(new SolidColorBrush(withAlpha 0x1Fuy textColor), box, 4.0f)
+                        let inner = Avalonia.Rect(box.X + 0.5, box.Y + 0.5, box.Width - 1.0, box.Height - 1.0)
+                        context.DrawRectangle(null, new Pen(new SolidColorBrush(withAlpha 0x59uy textColor), 1.0), inner, 4.0, 4.0)
+                        context.DrawText(t, Avalonia.Point(boxX + keyPadX, centerY - t.Height / 2.0))
+                        boxX + keyBoxW
+                    | None -> afterName
+
+                match noteText with
+                | Some t -> context.DrawText(t, Avalonia.Point(afterKey + gap, centerY - t.Height / 2.0))
+                | None -> ()
+            | _ -> ()
+        | _ -> ()
+
+    /// Bỏ trạng thái nhấn: icon về kích thước hover (nếu chuột còn trên nút) hoặc kích thước thường.
+    member private this.ReleasePressedButton() =
+        match pressedIndex with
+        | Some i ->
+            pressedIndex <- None
+            let target = if hoveredIndex = Some i then ToolbarVisuals.hoverScale else ToolbarVisuals.restScale
+            this.AnimateIcon(i, target, ToolbarVisuals.releaseDurationMs, Easing.EaseOut)
+            this.InvalidateVisual()
+        | None -> ()
+
+    /// Đang kéo: quét/di chuyển/co giãn vùng chọn, vẽ hoặc kéo chú thích.
+    /// Khi đang kéo, chuột đi ngang toolbar không được tính là hover (11_11, mục 3.3).
+    member private this.IsDragging() : bool =
+        match overlayState with
+        | None -> false
+        | Some s ->
+            let selectionDragging =
+                match s.Selection.State with
+                | SelectionState.Selecting
+                | SelectionState.Moving
+                | SelectionState.Resizing _ -> true
+                | _ -> false
+            let annotationDragging =
+                match s.AnnotationInteraction with
+                | DrawingPreview _
+                | FreehandDrawing _
+                | MovingAnnotation _ -> true
+                | _ -> false
+            selectionDragging || annotationDragging
+
+    /// Xác định chuột (tọa độ control) đang ở đâu so với toolbar.
+    /// Dùng cùng hàm Toolbar.bounds / Toolbar.hitTool với phần xử lý click để hover và click không lệch nhau.
+    member private this.ToolbarTargetAt(avPoint: Avalonia.Point) : ToolbarPointerTarget =
+        match overlayState with
+        | None -> NotOnToolbar
+        | Some s ->
+            match s.Selection.State with
+            | SelectionState.Selected
+            | SelectionState.Moving
+            | SelectionState.Resizing _ ->
+                let scale =
+                    match captureResult with
+                    | Some result -> result.ScaleFactor.Value
+                    | None -> 1.0
+                let localBounds = this.ToControlRect s.Selection.Bounds
+                let tb = Toolbar.bounds scale localBounds this.Bounds.Width this.Bounds.Height
+                if not (tb.Contains avPoint) then
+                    NotOnToolbar
+                else
+                    let itemOpt =
+                        match Toolbar.hitTool tb avPoint with
+                        | Some (Toolbar.ToolHit tool) -> Some (ToolItem tool)
+                        | Some (Toolbar.ActionHit action) -> Some (ActionItem action)
+                        | None -> None
+                    match itemOpt with
+                    | None -> ToolbarBackground
+                    | Some item ->
+                        if ToolbarInteraction.isEnabled s.History.CanUndo s.History.CanRedo item then
+                            EnabledButton item
+                        else
+                            DisabledButton item
+            | _ -> NotOnToolbar
+
+    /// Tính và gán con trỏ chuột. Chỉ gán lại khi loại con trỏ thay đổi.
+    /// point: tọa độ Virtual Screen; avPoint: tọa độ control.
+    member private this.UpdateCursor(point: FShot.Core.Geometry.Point, avPoint: Avalonia.Point) =
         let sel = this.Selection
         let isInside =
             point.X >= sel.Bounds.Left && point.X <= sel.Bounds.Right
@@ -1224,36 +1633,45 @@ type CaptureCanvas() as this =
             | Some s -> s.CurrentTool = SelectionTool
             | None -> true
 
-        let cursor =
-            match sel.State with
-            | Selected when isSelectionTool ->
-                match sel.HitTestHandle(point) with
-                | Some TopLeft | Some BottomRight -> new Avalonia.Input.Cursor(StandardCursorType.TopLeftCorner)
-                | Some TopRight | Some BottomLeft -> new Avalonia.Input.Cursor(StandardCursorType.TopRightCorner)
-                | Some Top | Some Bottom -> new Avalonia.Input.Cursor(StandardCursorType.SizeNorthSouth)
-                | Some Left | Some Right -> new Avalonia.Input.Cursor(StandardCursorType.SizeWestEast)
-                | None ->
-                    if isInside then
-                        new Avalonia.Input.Cursor(StandardCursorType.SizeAll)
-                    else
-                        new Avalonia.Input.Cursor(StandardCursorType.Cross)
-            | Resizing _ ->
-                match sel.HitTestHandle(point) with
-                | Some TopLeft | Some BottomRight -> new Avalonia.Input.Cursor(StandardCursorType.TopLeftCorner)
-                | Some TopRight | Some BottomLeft -> new Avalonia.Input.Cursor(StandardCursorType.TopRightCorner)
-                | Some Top | Some Bottom -> new Avalonia.Input.Cursor(StandardCursorType.SizeNorthSouth)
-                | Some Left | Some Right -> new Avalonia.Input.Cursor(StandardCursorType.SizeWestEast)
-                | None -> new Avalonia.Input.Cursor(StandardCursorType.Cross)
-            | Moving ->
-                new Avalonia.Input.Cursor(StandardCursorType.SizeAll)
-            | _ ->
-                new Avalonia.Input.Cursor(StandardCursorType.Cross)
-        this.Cursor <- cursor
+        let input : CursorInput = {
+            SelectionState = sel.State
+            IsSelectionTool = isSelectionTool
+            HandleUnderPointer = sel.HitTestHandle point
+            IsInsideSelection = isInside
+            IsDragging = this.IsDragging()
+            Toolbar = this.ToolbarTargetAt avPoint
+        }
 
+        let kind = ToolbarInteraction.decideCursor input
+        if kind <> currentCursorKind then
+            currentCursorKind <- kind
+            this.Cursor <- cursorFor kind
+
+    override this.OnPointerMoved(e: PointerEventArgs) =
+        base.OnPointerMoved(e)
+        let point = this.ToVirtualPoint(e)
+
+        this.Dispatch(PointerMoved(point))
+
+        // Cập nhật con trỏ chuột và hover theo vị trí (gồm cả toolbar), xem 11_11 mục 3 và 4.
+        let avPoint = e.GetPosition(this)
+        this.UpdateCursor(point, avPoint)
+        this.UpdateHover(avPoint)
+
+        let sel = this.Selection
         // Giảm log spam: chỉ log moved khi vùng chọn thay đổi đáng kể.
         if sel.State <> SelectionState.Idle then
             if int sel.Bounds.Width % 20 = 0 || int sel.Bounds.Height % 20 = 0 then
                 FShotLog.write (sprintf "[CaptureCanvas] PointerMoved -> bounds: %A" sel.Bounds)
+
+    override this.OnPointerExited(e: PointerEventArgs) =
+        base.OnPointerExited(e)
+        // Chuột rời canvas: bỏ nhấn, bỏ hover (11_11, mục 7.4).
+        pressedIndex
+        |> Option.iter (fun i -> this.AnimateIcon(i, ToolbarVisuals.restScale, ToolbarVisuals.leaveDurationMs, Easing.EaseInOut))
+        pressedIndex <- None
+        this.SetHoveredIndex None
+        this.UpdateTooltipCandidate None
 
     override this.OnPointerReleased(e: PointerReleasedEventArgs) =
         base.OnPointerReleased(e)
@@ -1266,24 +1684,12 @@ type CaptureCanvas() as this =
 
         let sel = this.Selection
         let point = this.ToVirtualPoint(e)
-        let isInside =
-            point.X >= sel.Bounds.Left && point.X <= sel.Bounds.Right
-            && point.Y >= sel.Bounds.Top && point.Y <= sel.Bounds.Bottom
 
-        let isSelectionTool =
-            match overlayState with
-            | Some s -> s.CurrentTool = SelectionTool
-            | None -> true
-
-        this.Cursor <-
-            match sel.State with
-            | Selected ->
-                if isInside && isSelectionTool then
-                    new Avalonia.Input.Cursor(StandardCursorType.SizeAll)
-                else
-                    new Avalonia.Input.Cursor(StandardCursorType.Cross)
-            | _ ->
-                new Avalonia.Input.Cursor(StandardCursorType.Cross)
+        // Dùng chung hàm quyết định con trỏ với PointerMoved: thả chuột trên nút toolbar vẫn giữ bàn tay.
+        let avPoint = e.GetPosition(this)
+        this.UpdateCursor(point, avPoint)
+        this.UpdateHover(avPoint)
+        this.ReleasePressedButton()
 
         match sel.State with
         | Selecting ->
@@ -1299,6 +1705,7 @@ type CaptureCanvas() as this =
 
     override this.OnKeyDown(e: KeyEventArgs) =
         base.OnKeyDown(e)
+        this.HideTooltip()
         let keyString = this.ToKeyString(e)
         let isFocused = this.IsFocused
         FShotLog.write (sprintf "[Layer:Canvas] KeyDown: %s | Key: %A | Canvas.IsFocused: %b | textBox.IsSome: %b" keyString e.Key isFocused textBox.IsSome)
@@ -1321,6 +1728,9 @@ type CaptureCanvas() as this =
                 this.Dispatch(SelectAll)
             | Key.O when e.KeyModifiers.HasFlag(KeyModifiers.Control) ->
                 this.Dispatch(OpenWithExternalApp)
+            // Ghim (11_11, mục 6.6). Phải đứng trước Key.P để Ctrl+P không bị bắt thành Bút chì.
+            | Key.P when e.KeyModifiers.HasFlag(KeyModifiers.Control) ->
+                this.Dispatch(ToolbarAction PinAction)
             | Key.P -> this.Dispatch(SelectTool PencilTool)
             | Key.L -> this.Dispatch(SelectTool LineTool)
             | Key.A -> this.Dispatch(SelectTool ArrowTool)
@@ -1331,6 +1741,11 @@ type CaptureCanvas() as this =
             | Key.B -> this.Dispatch(SelectTool PixelateTool)
             | Key.I -> this.Dispatch(SelectTool InvertTool)
             | Key.S -> this.Dispatch(SelectTool SelectionTool)
+            // Phím mới cho Đánh số và Biểu tượng (11_11, mục 6.6).
+            | Key.N when not (e.KeyModifiers.HasFlag(KeyModifiers.Control)) ->
+                this.Dispatch(SelectTool CircleCounterTool)
+            | Key.G when not (e.KeyModifiers.HasFlag(KeyModifiers.Control)) ->
+                this.Dispatch(SelectTool IconTool)
             | Key.Z when e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.KeyModifiers.HasFlag(KeyModifiers.Shift) ->
                 this.Dispatch(Redo)
             | Key.Z when e.KeyModifiers.HasFlag(KeyModifiers.Control) ->
@@ -1391,6 +1806,7 @@ type CaptureCanvas() as this =
 
     override this.OnPointerWheelChanged(e: PointerWheelEventArgs) =
         base.OnPointerWheelChanged(e)
+        this.HideTooltip()
         let deltaY = e.Delta.Y
         // Bỏ qua khi giữ Ctrl (Ctrl + wheel dùng cho thu phóng vùng chọn ở tương lai).
         if deltaY <> 0.0 && not (e.KeyModifiers.HasFlag(KeyModifiers.Control)) then
@@ -1529,7 +1945,16 @@ type CaptureCanvas() as this =
 
                 let localBounds = this.ToControlRect selection.Bounds
                 let tb = Toolbar.bounds scale localBounds this.Bounds.Width this.Bounds.Height
-                Toolbar.draw context tb renderModel.CurrentTool renderModel.CanUndo renderModel.CanRedo
+                Toolbar.draw
+                    context
+                    tb
+                    (this.ToolbarPalette())
+                    renderModel.CurrentTool
+                    renderModel.CanUndo
+                    renderModel.CanRedo
+                    hoveredIndex
+                    pressedIndex
+                    (fun i -> iconScales[i])
 
     /// Vẽ vùng chọn và các handle lên overlay theo thiết kế Single Thin Border + Outward Pins.
     /// Xem 03_08_SelectionBorderAndHandles.md.
@@ -2053,6 +2478,9 @@ type CaptureCanvas() as this =
             context.FillRectangle(bgBrush, badgeRect, 8.0f)
             context.DrawText(badgeText, Avalonia.Point(badgeRect.X + paddingX, badgeRect.Y + paddingY))
         | _ -> ()
+
+        // Vẽ tooltip sau cùng để luôn nằm trên mọi thứ (11_11, mục 5.2).
+        this.RenderTooltip(context)
 
         // Tính toán và cập nhật FPS.
         let frameEnd = Stopwatch.GetTimestamp()

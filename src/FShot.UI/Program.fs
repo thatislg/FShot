@@ -69,7 +69,11 @@ module Program =
         FShotLog.write (sprintf "[Program] Starting daemon mode on Thread ID=%d, Apartment=%A" 
             Threading.Thread.CurrentThread.ManagedThreadId 
             (Threading.Thread.CurrentThread.GetApartmentState()))
-        app.StartWithClassicDesktopLifetime([||])
+        try
+            app.StartWithClassicDesktopLifetime([||])
+        with ex ->
+            FShotLog.writeEx "[Program] Avalonia startup failed" ex
+            reraise ()
 
     let runGui (request: ParsedCliRequest) : int =
         let app = buildAvaloniaApp()
@@ -84,7 +88,11 @@ module Program =
         FShotLog.write (sprintf "[Program] Starting GUI mode on Thread ID=%d, Apartment=%A" 
             Threading.Thread.CurrentThread.ManagedThreadId 
             (Threading.Thread.CurrentThread.GetApartmentState()))
-        app.StartWithClassicDesktopLifetime([||])
+        try
+            app.StartWithClassicDesktopLifetime([||])
+        with ex ->
+            FShotLog.writeEx "[Program] Avalonia startup failed" ex
+            reraise ()
 
     /// Chụp màn hình theo CaptureMode và độ trễ, sau đó xuất ra OutputTarget.
     /// Trả về exit code 0 nếu thành công, 1 nếu thất bại.
@@ -247,6 +255,13 @@ module Program =
 
     [<EntryPoint; STAThread>]
     let main argv =
+        // Bắt lỗi chưa xử lý ngay từ đầu, trước khi Avalonia khởi tạo App.
+        // Handler trong App.OnFrameworkInitializationCompleted đăng ký quá muộn nên lỗi lúc dựng App bị mất dấu.
+        AppDomain.CurrentDomain.UnhandledException.Add(fun e ->
+            match e.ExceptionObject with
+            | :? exn as ex -> FShotLog.writeEx "[Program] Unhandled exception (early handler)" ex
+            | other -> FShotLog.write (sprintf "[Program] Unhandled non-exception: %A" other))
+
         // Gắn console cha để in --help/--version/--raw/--print-geometry ra PowerShell/CMD (FR-WIN-004).
         tryAttachConsole() |> ignore
 

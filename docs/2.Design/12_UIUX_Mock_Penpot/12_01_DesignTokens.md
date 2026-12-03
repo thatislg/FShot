@@ -130,6 +130,8 @@ Mỗi tool thuộc đúng 1 nhóm; nhóm quyết định màu chủ đạo của
 
 ### 3.6 ToolButton — Nút trong toolbar
 
+> **Cập nhật 2026-12-03:** các token `Hover.*` và `Active.*` dưới đây chỉ là giá trị minh hoạ với màu chính mặc định. Trong ứng dụng, chúng được suy ra từ `UiColor` / `ContrastUiColor` (hàm `ToolbarVisuals.derivePalette`). Xem `11_UI_Avalonia/11_11_ToolbarHoverAndShortcutHint.md`, mục 5.1.
+
 | Token | Giá trị | Ý nghĩa |
 | :--- | :--- | :--- |
 | `ToolButton.Default.Background` | `#FFFDF9` | Nền trong suốt, opacity = 0. |

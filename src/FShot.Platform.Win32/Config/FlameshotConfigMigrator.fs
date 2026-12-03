@@ -95,6 +95,7 @@ module FlameshotConfigMigrator =
         match s.Trim().ToLowerInvariant() with
         | "vi_vn" | "vi" -> "vi"
         | "en_us" | "en" -> "en"
+        | "ja_jp" | "ja" -> "ja"
         | _ -> "auto"
 
     /// Chuẩn hóa đường dẫn: đổi dấu gạch chéo sang chuẩn Windows, bỏ dấu gạch chéo cuối.

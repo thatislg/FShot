@@ -25,6 +25,8 @@ OverlayState quyết định:
 
 Gửi vị trí chuột hiện tại. State cập nhật preview: selecting, moving, resizing, hoặc annotation preview.
 
+Ngoài ra (chỉ ở tầng UI, không vào OverlayState): cập nhật con trỏ chuột, hover/phóng icon và tooltip của toolbar. Khi đang kéo thì bỏ qua hover. Xem `11_11_ToolbarHoverAndShortcutHint.md`.
+
 ### MouseUp
 
 Kết thúc thao tác: finish selection/move/resize, hoặc commit annotation.
@@ -81,6 +83,12 @@ Mapping phím tắt hiện tại:
 | `T` | Text | `SelectTool TextTool` |
 | `B` | Pixelate | `SelectTool PixelateTool` |
 | `S` | Selection | `SelectTool SelectionTool` |
+| `I` | Invert | `SelectTool InvertTool` |
+| `N` | Circle Counter | `SelectTool CircleCounterTool` (không kèm Ctrl) |
+| `G` | Icon | `SelectTool IconTool` (không kèm Ctrl) |
+| `Ctrl+P` | Pin | `ToolbarAction PinAction` — phải xử lý **trước** nhánh `P` để không bị bắt thành Pencil |
+
+Bảng phím hiển thị trong tooltip nằm ở `ToolbarInteraction.shortcutLabel`; khi thêm/đổi phím ở đây phải cập nhật bảng đó (test `UT-TBH-01/02/07` sẽ báo nếu thiếu hoặc trùng). Xem `11_11_ToolbarHoverAndShortcutHint.md`.
 
 > **Nợ kỹ thuật (Tech Debt):** Việc dùng `e.Key` chỉ phù hợp với layout bàn phím US/QWERTY và có thể gây xung đột với bộ gõ hoặc shortcut hệ thống. Cần giải quyết sau bằng cách:
 > - Dùng `KeyGesture` của Avalonia kết hợp với `InputManager`.
