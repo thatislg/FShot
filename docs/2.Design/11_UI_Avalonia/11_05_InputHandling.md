@@ -88,7 +88,7 @@ Mapping phím tắt hiện tại:
 | `G` | Icon | `SelectTool IconTool` (không kèm Ctrl) |
 | `Ctrl+P` | Pin | `ToolbarAction PinAction` — phải xử lý **trước** nhánh `P` để không bị bắt thành Pencil |
 
-Bảng phím hiển thị trong tooltip nằm ở `ToolbarInteraction.shortcutLabel`; khi thêm/đổi phím ở đây phải cập nhật bảng đó (test `UT-TBH-01/02/07` sẽ báo nếu thiếu hoặc trùng). Xem `11_11_ToolbarHoverAndShortcutHint.md`.
+Từ 2026-12-03, phím của các nút toolbar được khai báo **một chỗ duy nhất** là `ToolbarInteraction.bindings`; hàm xử lý phím và tooltip cùng đọc bảng này. Ctrl phải trùng đúng (`Ctrl+L` không còn chuyển sang Line). Muốn thêm/đổi phím toolbar chỉ sửa bảng đó; phím không thuộc toolbar (`Ctrl+A`, `Ctrl+O`, z-order, xoá, phím số) vẫn nằm trong `HandleNonToolbarKey`. Xem `11_12_ShortcutTable_And_Localization.md`, mục 1.
 
 > **Nợ kỹ thuật (Tech Debt):** Việc dùng `e.Key` chỉ phù hợp với layout bàn phím US/QWERTY và có thể gây xung đột với bộ gõ hoặc shortcut hệ thống. Cần giải quyết sau bằng cách:
 > - Dùng `KeyGesture` của Avalonia kết hợp với `InputManager`.

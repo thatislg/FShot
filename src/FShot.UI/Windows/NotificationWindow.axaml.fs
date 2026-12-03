@@ -9,6 +9,7 @@ open Avalonia.Controls
 open Avalonia.Input
 open Avalonia.Markup.Xaml
 open Avalonia.Threading
+open FShot.UI.Localization
 
 /// Loại thông báo F-Shot có thể phát.
 type NotificationKind =
@@ -107,13 +108,13 @@ and NotificationService() =
         match kind with
         | CaptureSuccess (Some path) ->
             let fileName = Path.GetFileName path
-            ("Đã lưu ảnh chụp", fileName, Some path)
+            (Localizer.get "notify.saved.title", fileName, Some path)
         | CaptureSuccess None ->
-            ("Đã lưu ảnh chụp", "", None)
+            (Localizer.get "notify.saved.title", "", None)
         | CopySuccess ->
-            ("Đã sao chép", "Ảnh chụp đã được đưa vào clipboard", None)
+            (Localizer.get "notify.copied.title", Localizer.get "notify.copied.message", None)
         | CaptureAborted ->
-            ("Đã hủy", "Thao tác chụp màn hình bị hủy", None)
+            (Localizer.get "notify.aborted.title", Localizer.get "notify.aborted.message", None)
 
     /// Hiển thị thông báo theo cấu hình.
     /// `enabled` cho phép tắt từ cấu hình; `force` bỏ qua `enabled` khi cần.

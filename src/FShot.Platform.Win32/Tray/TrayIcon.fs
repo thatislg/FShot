@@ -29,6 +29,8 @@ type TrayMenuText =
       Settings: string
       OpenSaveFolder: string
       Exit: string
+      /// Mục hiện khi không phát hiện màn hình nào.
+      NoScreen: string
     }
 
     /// Text mặc định tiếng Việt.
@@ -42,6 +44,7 @@ type TrayMenuText =
           Settings = "Cài đặt"
           OpenSaveFolder = "Mở thư mục ảnh chụp"
           Exit = "Thoát F-Shot"
+          NoScreen = "(không phát hiện màn hình)"
         }
 
 /// Module tiện ích cho text menu.
@@ -51,7 +54,10 @@ module TrayMenuText =
 /// Dịch vụ quản lý biểu tượng tray và menu ngữ cảnh.
 /// Tách biệt hoàn toàn việc build menu / icon với việc xử lý business logic,
 /// nên chỉ nhận một `dispatch` function từ caller.
-type TrayIconService(application: Application, dispatch: TrayCommand -> unit, menuText: TrayMenuText) =
+type TrayIconService(application: Application, dispatch: TrayCommand -> unit, initialMenuText: TrayMenuText) =
+
+    /// Chữ trên menu; tầng UI thay bằng SetMenuText khi người dùng đổi ngôn ngữ (11_13, mục 3.3).
+    let mutable menuText = initialMenuText
 
     let mutable trayIcon: TrayIcon option = None
     let mutable lastClickTime = DateTime.MinValue
@@ -67,7 +73,7 @@ type TrayIconService(application: Application, dispatch: TrayCommand -> unit, me
         let screens = ScreenEnumeration.getScreens()
 
         if List.isEmpty screens then
-            let emptyItem = new NativeMenuItem("(không phát hiện màn hình)")
+            let emptyItem = new NativeMenuItem(menuText.NoScreen)
             emptyItem.IsEnabled <- false
             submenu.Items.Add(emptyItem)
         else
@@ -160,6 +166,11 @@ type TrayIconService(application: Application, dispatch: TrayCommand -> unit, me
     /// Làm mới menu (ví dụ sau khi cấu hình hoặc danh sách màn hình thay đổi).
     member this.RefreshMenu() =
         trayIcon |> Option.iter (fun ti -> ti.Menu <- buildMenu())
+
+    /// Thay chữ trên menu (đổi ngôn ngữ) rồi dựng lại menu.
+    member this.SetMenuText(text: TrayMenuText) =
+        menuText <- text
+        this.RefreshMenu()
 
     /// Gỡ tray icon khỏi khay hệ thống và giải phóng tham chiếu.
     /// Gọi trong luồng shutdown để tránh ghost icon.

@@ -4,6 +4,7 @@ open System
 open Argu
 open Microsoft.FSharp.Quotations
 open FShot.Core.Domain
+open FShot.UI.Localization
 
 
 /// Subcommand "gui": mở overlay tương tác để người dùng chọn vùng và chú thích.
@@ -15,9 +16,9 @@ type GuiArgs =
     interface IArgParserTemplate with
         member this.Usage =
             match this with
-            | Delay_Ms _ -> "Độ trễ trước khi chụp (mili-giây)."
-            | Raw -> "Xuất ảnh PNG dạng byte thô ra stdout (FR-OUT-09)."
-            | Print_Geometry -> "In tọa độ hình học vùng chọn ra stdout (FR-OUT-10)."
+            | Delay_Ms _ -> Localizer.get "cli.arg.delay"
+            | Raw -> Localizer.get "cli.arg.raw"
+            | Print_Geometry -> Localizer.get "cli.arg.printGeometry"
 
 /// Subcommand "full": chụp toàn bộ màn hình hiện tại (headless/direct).
 type FullArgs =
@@ -30,11 +31,11 @@ type FullArgs =
     interface IArgParserTemplate with
         member this.Usage =
             match this with
-            | Path _ -> "Đường dẫn file để lưu ảnh."
-            | Clipboard -> "Sao chép ảnh vào clipboard thay vì lưu file."
-            | Delay_Ms _ -> "Độ trễ trước khi chụp (mili-giây)."
-            | Raw -> "Xuất ảnh PNG dạng byte thô ra stdout (FR-OUT-09)."
-            | Print_Geometry -> "In tọa độ hình học vùng chọn ra stdout (FR-OUT-10)."
+            | Path _ -> Localizer.get "cli.arg.path"
+            | Clipboard -> Localizer.get "cli.arg.clipboard"
+            | Delay_Ms _ -> Localizer.get "cli.arg.delay"
+            | Raw -> Localizer.get "cli.arg.raw"
+            | Print_Geometry -> Localizer.get "cli.arg.printGeometry"
 
 /// Subcommand "screen": chụp một màn hình chỉ định theo chỉ số.
 /// Chỉ số màn hình được parse thủ công từ raw args để hỗ trợ dạng positional `screen 0`.
@@ -48,11 +49,11 @@ type ScreenArgs =
     interface IArgParserTemplate with
         member this.Usage =
             match this with
-            | Path _ -> "Đường dẫn file để lưu ảnh."
-            | Clipboard -> "Sao chép ảnh vào clipboard thay vì lưu file."
-            | Delay_Ms _ -> "Độ trễ trước khi chụp (mili-giây)."
-            | Raw -> "Xuất ảnh PNG dạng byte thô ra stdout (FR-OUT-09)."
-            | Print_Geometry -> "In tọa độ hình học vùng chọn ra stdout (FR-OUT-10)."
+            | Path _ -> Localizer.get "cli.arg.path"
+            | Clipboard -> Localizer.get "cli.arg.clipboard"
+            | Delay_Ms _ -> Localizer.get "cli.arg.delay"
+            | Raw -> Localizer.get "cli.arg.raw"
+            | Print_Geometry -> Localizer.get "cli.arg.printGeometry"
 
 /// Subcommand "config": mở cửa sổ cài đặt hoặc nhập/xuất cấu hình.
 type ConfigArgs =
@@ -65,11 +66,11 @@ type ConfigArgs =
     interface IArgParserTemplate with
         member this.Usage =
             match this with
-            | Import_Flameshot -> "Nhập cấu hình từ file flameshot.ini (đường dẫn tùy chọn)."
-            | Open_Dir -> "Mở thư mục lưu ảnh chụp trong Windows Explorer (FR-SYS-007)."
-            | Export _ -> "Xuất cấu hình hiện tại ra file JSON (FR-SYS-013)."
-            | Import _ -> "Nhập cấu hình từ file JSON (FR-SYS-013)."
-            | Reset -> "Khôi phục cấu hình về mặc định (FR-SYS-014)."
+            | Import_Flameshot -> Localizer.get "cli.arg.importFlameshot"
+            | Open_Dir -> Localizer.get "cli.arg.openDir"
+            | Export _ -> Localizer.get "cli.arg.export"
+            | Import _ -> Localizer.get "cli.arg.import"
+            | Reset -> Localizer.get "cli.arg.reset"
 
 /// Cây tham số dòng lệnh gốc.
 type CliArguments =
@@ -82,11 +83,11 @@ type CliArguments =
     interface IArgParserTemplate with
         member this.Usage =
             match this with
-            | Gui _ -> "Mở overlay tương tác."
-            | Full _ -> "Chụp toàn bộ màn hình hiện tại và xuất ra file hoặc clipboard."
-            | Screen _ -> "Chụp màn hình chỉ định theo chỉ số và xuất ra file hoặc clipboard."
-            | Config _ -> "Mở cửa sổ cài đặt."
-            | Version -> "Hiển thị phiên bản."
+            | Gui _ -> Localizer.get "cli.cmd.gui"
+            | Full _ -> Localizer.get "cli.cmd.full"
+            | Screen _ -> Localizer.get "cli.cmd.screen"
+            | Config _ -> Localizer.get "cli.cmd.config"
+            | Version -> Localizer.get "cli.cmd.version"
 
 /// Hành động cấu hình headless từ subcommand `config` (P2.43).
 type ConfigAction =
@@ -110,8 +111,9 @@ type ParsedCliRequest =
 
 module CliParser =
 
-    /// Parser toàn cục cho ứng dụng.
-    let parser = ArgumentParser.Create<CliArguments>(programName = "fshot")
+    /// Tạo parser. Tạo lúc phân tích (không tạo sẵn khi nạp module) để mô tả trong --help
+    /// lấy theo ngôn ngữ đã đặt từ cấu hình (11_13, Q3).
+    let createParser () = ArgumentParser.Create<CliArguments>(programName = "fshot")
 
     /// Lấy giá trị delay an toàn (clamp >= 0).
     let private clampDelay (d: int) = max 0 d
@@ -150,6 +152,7 @@ module CliParser =
         let filteredArgs = args |> Array.filter (fun a -> not (a.Equals("--allow-multiple", StringComparison.OrdinalIgnoreCase)))
 
         try
+            let parser = createParser ()
             let results = parser.Parse(filteredArgs, ignoreUnrecognized = true, raiseOnUsage = false)
 
             if results.IsUsageRequested then
@@ -276,6 +279,6 @@ module CliParser =
             // never reached
             { Mode = GuiInteractive; DelayMs = 0; OutputTarget = OpenGui; RunAsDaemon = true; AllowMultiple = allowMultiple; OpenSettings = false; ImportFlameshotPath = None; ConfigAction = None }
         | ex ->
-            printfn "Lỗi khi phân tích tham số dòng lệnh: %s" ex.Message
+            printfn "%s" (Localizer.format "cli.msg.parseError" [ box ex.Message ])
             System.Environment.Exit(1)
             { Mode = GuiInteractive; DelayMs = 0; OutputTarget = OpenGui; RunAsDaemon = true; AllowMultiple = allowMultiple; OpenSettings = false; ImportFlameshotPath = None; ConfigAction = None }

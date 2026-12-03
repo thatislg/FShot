@@ -8,6 +8,7 @@ open FShot.Core.Domain
 open FShot.Core.Geometry
 open FShot.Platform.Win32.Screen
 open FShot.UI.Logging
+open FShot.UI.Localization
 
 /// Cầu nối cho phép App đăng ký callback nhận yêu cầu chụp từ Trình phóng nhanh.
 module LauncherRuntime =
@@ -22,6 +23,9 @@ type LauncherWindow() as this =
         this.InitializeComponent()
         this.ConfigureWindow()
         this.PopulateControls()
+        // Đổi ngôn ngữ khi cửa sổ đang mở: dựng lại các mục trong ComboBox, giữ lựa chọn (11_13).
+        let subscription = Localizer.languageChanged.Subscribe(fun _ -> this.RefreshCodeTexts())
+        this.Closed.Add(fun _ -> subscription.Dispose())
 
     member private this.InitializeComponent() =
         AvaloniaXamlLoader.Load(this)
@@ -56,15 +60,15 @@ type LauncherWindow() as this =
 
     member private this.PopulateControls() =
         this.SetComboItems "ModeCombo" [
-            ("gui", "Vùng chọn (GUI)")
-            ("full", "Toàn màn hình")
-            ("screen", "Màn hình cụ thể")
+            ("gui", Localizer.get "launcher.mode.gui")
+            ("full", Localizer.get "launcher.mode.full")
+            ("screen", Localizer.get "launcher.mode.screen")
         ]
         this.SetComboItems "DelayCombo" [
-            ("0", "Chụp ngay (0 giây)")
-            ("3000", "Trễ 3 giây")
-            ("5000", "Trễ 5 giây")
-            ("10000", "Trễ 10 giây")
+            ("0", Localizer.get "launcher.delay.now")
+            ("3000", Localizer.format "launcher.delay.seconds" [ box 3 ])
+            ("5000", Localizer.format "launcher.delay.seconds" [ box 5 ])
+            ("10000", Localizer.format "launcher.delay.seconds" [ box 10 ])
         ]
 
         let monitorCombo = this.Combo("MonitorCombo")
@@ -73,17 +77,27 @@ type LauncherWindow() as this =
             let screens = ScreenEnumeration.getScreens()
             if List.isEmpty screens then
                 let item = ComboBoxItem()
-                item.Content <- "(không phát hiện màn hình)"
+                item.Content <- Localizer.get "screen.none"
                 item.Tag <- "-1"
                 monitorCombo.Items.Add(item) |> ignore
             else
                 screens
                 |> List.iter (fun s ->
                     let item = ComboBoxItem()
-                    item.Content <- sprintf "Màn hình %d: %s" (s.Index + 1) s.Name
+                    item.Content <- Localizer.format "screen.item" [ box (s.Index + 1); box s.Name ]
                     item.Tag <- string s.Index
                     monitorCombo.Items.Add(item) |> ignore)
             monitorCombo.SelectedIndex <- 0
+
+    /// Dựng lại các ComboBox theo ngôn ngữ mới nhưng giữ nguyên lựa chọn hiện tại.
+    member private this.RefreshCodeTexts() =
+        let names = [ "ModeCombo"; "DelayCombo"; "MonitorCombo" ]
+        let selected = names |> List.map (fun n -> let c = this.Combo(n) in if isNull c then -1 else c.SelectedIndex)
+        this.PopulateControls()
+        List.zip names selected
+        |> List.iter (fun (n, i) ->
+            let c = this.Combo(n)
+            if not (isNull c) && i >= 0 && i < c.ItemCount then c.SelectedIndex <- i)
 
     /// Chọn màn hình theo tag (hoặc None nếu không hợp lệ).
     member private this.SelectedMonitorIndex() : int option =

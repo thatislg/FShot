@@ -49,6 +49,7 @@
 ### 2.5. Xuất gói Store (`.msixupload`), Chạy WACK & Upload Partner Center
 - [ ] Chuột phải **`FShot.Packaging`** → **Publish** → **Create App Packages...** → chọn **Microsoft Store under an existing app name** (hoặc tên đã liên kết).
 - [ ] Chọn cấu hình **Release** (`x64`, có thể kèm `ARM64` nếu muốn).
+- [ ] Kiểm tra gói vừa tạo có XAML đã biên dịch: mở `.msix` (đổi đuôi thành `.zip`), lấy `FShot.UI/FShot.UI.dll` và xác nhận có chuỗi `CompiledAvaloniaXaml`; hoặc cài thử và mở app. Thiếu thì app chết lúc khởi động (`No precompiled XAML found`). Xem `11_12_ShortcutTable_And_Localization.md`, mục 3.
 - [ ] Sau khi tạo xong gói, bấm **Launch Windows App Certification Kit (WACK)** ngay cuối wizard.
 - [ ] Xác nhận WACK chạy hoàn tất và trả về kết quả **`PASSED`**.
 - [ ] Truy cập [Microsoft Partner Center](https://partner.microsoft.com/dashboard):

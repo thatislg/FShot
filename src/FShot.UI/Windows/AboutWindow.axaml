@@ -1,7 +1,8 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:FShot.UI.Localization"
         x:Class="FShot.UI.Windows.AboutWindow"
-        Title="Thông tin &amp; Phím tắt"
+        Title="{l:Tr about.title}"
         Width="420"
         Height="420"
         CanResize="False"
@@ -11,32 +12,32 @@
                    FontSize="28"
                    FontWeight="Bold"
                    HorizontalAlignment="Center" />
-        <TextBlock Text="Phiên bản 0.1.0"
+        <TextBlock Text="{l:Tr about.version, Arg0=0.1.0}"
                    HorizontalAlignment="Center"
                    Foreground="Gray" />
-        <TextBlock Text="Công cụ chụp màn hình Kawaii cho Windows."
+        <TextBlock Text="{l:Tr about.tagline}"
                    TextWrapping="Wrap"
                    HorizontalAlignment="Center"
                    TextAlignment="Center" />
 
-        <TextBlock Text="Phím tắt chính:"
+        <TextBlock Text="{l:Tr about.shortcutsHeader}"
                    FontWeight="Bold"
                    Margin="0,16,0,0" />
 
-        <TextBlock Text="Enter / Click chuột trái&#x0a;· Xác nhận vùng chọn / xuất ảnh"
+        <TextBlock Text="{l:Tr about.shortcut.confirm}"
                    TextWrapping="Wrap" />
-        <TextBlock Text="Esc / Click chuột phải&#x0a;· Hủy thao tác / đóng overlay"
+        <TextBlock Text="{l:Tr about.shortcut.cancel}"
                    TextWrapping="Wrap" />
-        <TextBlock Text="Ctrl + S&#x0a;· Lưu ảnh vào file"
+        <TextBlock Text="{l:Tr about.shortcut.save}"
                    TextWrapping="Wrap" />
-        <TextBlock Text="Ctrl + C&#x0a;· Sao chép ảnh vào clipboard"
+        <TextBlock Text="{l:Tr about.shortcut.copy}"
                    TextWrapping="Wrap" />
-        <TextBlock Text="Ctrl + Z / Ctrl + Y&#x0a;· Undo / Redo"
+        <TextBlock Text="{l:Tr about.shortcut.undoRedo}"
                    TextWrapping="Wrap" />
-        <TextBlock Text="Tab / Shift + Tab&#x0a;· Chuyển công cụ tiếp theo / trước"
+        <TextBlock Text="{l:Tr about.shortcut.tools}"
                    TextWrapping="Wrap" />
 
-        <Button Content="Đóng"
+        <Button Content="{l:Tr common.close}"
                 HorizontalAlignment="Center"
                 Margin="0,12,0,0"
                 Click="OnCloseClick" />

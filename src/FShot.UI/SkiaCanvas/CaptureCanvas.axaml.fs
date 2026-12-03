@@ -1493,7 +1493,8 @@ type CaptureCanvas() as this =
 
                 let palette = this.ToolbarPalette()
                 let culture = System.Globalization.CultureInfo.CurrentUICulture
-                let language = FShot.UI.Localization.UiText.resolveLanguage s.Config.UiLanguage culture
+                // Ngôn ngữ hiện hành của toàn app (11_13), không tính lại từ cấu hình mỗi lần vẽ.
+                let language = FShot.UI.Localization.Localizer.current ()
                 let tr (key: string) = FShot.UI.Localization.UiText.get language key
                 let enabled = ToolbarInteraction.isEnabled s.History.CanUndo s.History.CanRedo item
                 let textColor = palette.TooltipText
@@ -1717,82 +1718,62 @@ type CaptureCanvas() as this =
         elif textBox.IsSome then
             ()
         else
-            // Phím tắt chuyển nhanh công cụ annotation và thao tác xuất ảnh.
+            // Phím tắt của toolbar đọc từ bảng gán phím dùng chung với tooltip (11_12, mục 1).
             // Dùng e.Key (phím vật lý) thay vì chuỗi IME để tránh bị bộ gõ tiếng Việt bắt mất.
-            match e.Key with
-            | Key.C when e.KeyModifiers.HasFlag(KeyModifiers.Control) ->
-                this.Dispatch(Copy)
-            | Key.S when e.KeyModifiers.HasFlag(KeyModifiers.Control) ->
-                this.Dispatch(Save)
-            | Key.A when e.KeyModifiers.HasFlag(KeyModifiers.Control) ->
-                this.Dispatch(SelectAll)
-            | Key.O when e.KeyModifiers.HasFlag(KeyModifiers.Control) ->
-                this.Dispatch(OpenWithExternalApp)
-            // Ghim (11_11, mục 6.6). Phải đứng trước Key.P để Ctrl+P không bị bắt thành Bút chì.
-            | Key.P when e.KeyModifiers.HasFlag(KeyModifiers.Control) ->
-                this.Dispatch(ToolbarAction PinAction)
-            | Key.P -> this.Dispatch(SelectTool PencilTool)
-            | Key.L -> this.Dispatch(SelectTool LineTool)
-            | Key.A -> this.Dispatch(SelectTool ArrowTool)
-            | Key.R -> this.Dispatch(SelectTool RectangleTool)
-            | Key.C -> this.Dispatch(SelectTool CircleTool)
-            | Key.M -> this.Dispatch(SelectTool MarkerTool)
-            | Key.T -> this.Dispatch(SelectTool TextTool)
-            | Key.B -> this.Dispatch(SelectTool PixelateTool)
-            | Key.I -> this.Dispatch(SelectTool InvertTool)
-            | Key.S -> this.Dispatch(SelectTool SelectionTool)
-            // Phím mới cho Đánh số và Biểu tượng (11_11, mục 6.6).
-            | Key.N when not (e.KeyModifiers.HasFlag(KeyModifiers.Control)) ->
-                this.Dispatch(SelectTool CircleCounterTool)
-            | Key.G when not (e.KeyModifiers.HasFlag(KeyModifiers.Control)) ->
-                this.Dispatch(SelectTool IconTool)
-            | Key.Z when e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.KeyModifiers.HasFlag(KeyModifiers.Shift) ->
-                this.Dispatch(Redo)
-            | Key.Z when e.KeyModifiers.HasFlag(KeyModifiers.Control) ->
-                this.Dispatch(Undo)
-            | Key.Y when e.KeyModifiers.HasFlag(KeyModifiers.Control) ->
-                this.Dispatch(Redo)
-            // Chấp nhận / hoàn tất chụp và copy vào clipboard (FR-SH-019).
-            | Key.Enter
-            | Key.Return ->
-                this.Dispatch(Copy)
-            // Z-order của chú thích đang chọn (FR-UNDO-006).
-            | Key.PageUp -> this.Dispatch(BringForward)
-            | Key.PageDown -> this.Dispatch(SendBackward)
-            | Key.Home -> this.Dispatch(BringToFront)
-            | Key.End -> this.Dispatch(SendToBack)
-            // Ctrl modifier được gửi riêng để state machine biết khi nào đang khóa tỉ lệ.
-            // Sử dụng e.Key thay vì modifier string để tránh IME nuốt mất sự kiện Ctrl khi đang gõ tiếng Việt.
-            | Key.LeftCtrl
-            | Key.RightCtrl -> this.Dispatch(CtrlModifier true)
-            // Shift modifier cho mirror-resize (FR-SEL-16).
-            | Key.LeftShift
-            | Key.RightShift -> this.Dispatch(ShiftModifier true)
-            // Xóa chú thích đang chọn bằng Delete/Backspace (FR-ANN-20).
-            // Backspace giữ Ctrl được giữ nguyên để đi qua KeyDown → isCancelKey (Ctrl+Backspace hủy).
-            | Key.Delete -> this.Dispatch(DeleteSelectedAnnotation)
-            | Key.Back when not (e.KeyModifiers.HasFlag(KeyModifiers.Control)) ->
-                this.Dispatch(DeleteSelectedAnnotation)
-            | Key.D0 | Key.D1 | Key.D2 | Key.D3 | Key.D4 | Key.D5 | Key.D6 | Key.D7 | Key.D8 | Key.D9
-            | Key.NumPad0 | Key.NumPad1 | Key.NumPad2 | Key.NumPad3 | Key.NumPad4
-            | Key.NumPad5 | Key.NumPad6 | Key.NumPad7 | Key.NumPad8 | Key.NumPad9 ->
-                if e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Alt) then
-                    this.Dispatch(KeyDown(keyString))
-                else
-                    let digit =
-                        match e.Key with
-                        | Key.D0 | Key.NumPad0 -> '0'
-                        | Key.D1 | Key.NumPad1 -> '1'
-                        | Key.D2 | Key.NumPad2 -> '2'
-                        | Key.D3 | Key.NumPad3 -> '3'
-                        | Key.D4 | Key.NumPad4 -> '4'
-                        | Key.D5 | Key.NumPad5 -> '5'
-                        | Key.D6 | Key.NumPad6 -> '6'
-                        | Key.D7 | Key.NumPad7 -> '7'
-                        | Key.D8 | Key.NumPad8 -> '8'
-                        | _ -> '9'
-                    this.HandleNumericInput(digit)
-            | _ -> this.Dispatch(KeyDown(keyString))
+            let ctrlPressed = e.KeyModifiers.HasFlag(KeyModifiers.Control)
+            let shiftPressed = e.KeyModifiers.HasFlag(KeyModifiers.Shift)
+            let toolbarEvent =
+                ToolbarInteraction.tryMatch e.Key ctrlPressed shiftPressed
+                |> Option.bind ToolbarInteraction.toOverlayEvent
+            match toolbarEvent with
+            | Some overlayEvent -> this.Dispatch(overlayEvent)
+            | None -> this.HandleNonToolbarKey(e, keyString, ctrlPressed)
+
+    /// Phím không thuộc toolbar: chọn tất cả, mở bằng app ngoài, z-order, modifier, xoá, phím số.
+    member private this.HandleNonToolbarKey(e: KeyEventArgs, keyString: string, ctrlPressed: bool) =
+        match e.Key with
+        // Phím không thuộc toolbar.
+        | Key.A when ctrlPressed ->
+            this.Dispatch(SelectAll)
+        | Key.O when ctrlPressed ->
+            this.Dispatch(OpenWithExternalApp)
+        // Z-order của chú thích đang chọn (FR-UNDO-006).
+        | Key.PageUp -> this.Dispatch(BringForward)
+        | Key.PageDown -> this.Dispatch(SendBackward)
+        | Key.Home -> this.Dispatch(BringToFront)
+        | Key.End -> this.Dispatch(SendToBack)
+        // Ctrl modifier được gửi riêng để state machine biết khi nào đang khóa tỉ lệ.
+        // Sử dụng e.Key thay vì modifier string để tránh IME nuốt mất sự kiện Ctrl khi đang gõ tiếng Việt.
+        | Key.LeftCtrl
+        | Key.RightCtrl -> this.Dispatch(CtrlModifier true)
+        // Shift modifier cho mirror-resize (FR-SEL-16).
+        | Key.LeftShift
+        | Key.RightShift -> this.Dispatch(ShiftModifier true)
+        // Xóa chú thích đang chọn bằng Delete/Backspace (FR-ANN-20).
+        // Backspace giữ Ctrl được giữ nguyên để đi qua KeyDown → isCancelKey (Ctrl+Backspace hủy).
+        | Key.Delete -> this.Dispatch(DeleteSelectedAnnotation)
+        | Key.Back when not (e.KeyModifiers.HasFlag(KeyModifiers.Control)) ->
+            this.Dispatch(DeleteSelectedAnnotation)
+        | Key.D0 | Key.D1 | Key.D2 | Key.D3 | Key.D4 | Key.D5 | Key.D6 | Key.D7 | Key.D8 | Key.D9
+        | Key.NumPad0 | Key.NumPad1 | Key.NumPad2 | Key.NumPad3 | Key.NumPad4
+        | Key.NumPad5 | Key.NumPad6 | Key.NumPad7 | Key.NumPad8 | Key.NumPad9 ->
+            if e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Alt) then
+                this.Dispatch(KeyDown(keyString))
+            else
+                let digit =
+                    match e.Key with
+                    | Key.D0 | Key.NumPad0 -> '0'
+                    | Key.D1 | Key.NumPad1 -> '1'
+                    | Key.D2 | Key.NumPad2 -> '2'
+                    | Key.D3 | Key.NumPad3 -> '3'
+                    | Key.D4 | Key.NumPad4 -> '4'
+                    | Key.D5 | Key.NumPad5 -> '5'
+                    | Key.D6 | Key.NumPad6 -> '6'
+                    | Key.D7 | Key.NumPad7 -> '7'
+                    | Key.D8 | Key.NumPad8 -> '8'
+                    | _ -> '9'
+                this.HandleNumericInput(digit)
+        | _ -> this.Dispatch(KeyDown(keyString))
 
     override this.OnKeyUp(e: KeyEventArgs) =
         base.OnKeyUp(e)

@@ -1,0 +1,242 @@
+{
+  "toolbar": {
+    "tool": {
+      "selection": "Select area",
+      "pencil": "Pencil",
+      "line": "Line",
+      "arrow": "Arrow",
+      "rectangle": "Rectangle",
+      "circle": "Circle",
+      "marker": "Marker",
+      "text": "Text",
+      "pixelate": "Pixelate",
+      "invert": "Invert colors",
+      "circleCounter": "Counter",
+      "icon": "Icon"
+    },
+    "action": {
+      "undo": "Undo",
+      "redo": "Redo",
+      "copy": "Copy",
+      "save": "Save",
+      "pin": "Pin to screen",
+      "cancel": "Cancel selection"
+    },
+    "hint": {
+      "nothingToUndo": "nothing to undo",
+      "nothingToRedo": "nothing to redo"
+    }
+  },
+  "common": {
+    "yes": "Yes",
+    "no": "No",
+    "cancel": "Cancel",
+    "close": "Close"
+  },
+  "settings": {
+    "title": "F-Shot Settings",
+    "footer": {
+      "reset": "Restore defaults",
+      "import": "Import...",
+      "export": "Export...",
+      "apply": "Apply",
+      "saveClose": "Save & Close"
+    },
+    "tab": {
+      "general": "General",
+      "appearance": "Appearance",
+      "tools": "Default tools",
+      "hotkeys": "Hotkeys"
+    },
+    "general": {
+      "savePath": "Save folder",
+      "savePathPlaceholder": "Leave empty to ask when saving",
+      "browse": "Browse...",
+      "savePathFixedOn": "Save immediately without asking",
+      "savePathFixedOff": "Ask for location when saving",
+      "format": "Default file format",
+      "jpegQuality": "JPG quality",
+      "startupOn": "Start with Windows",
+      "startupOff": "Don't start with Windows",
+      "trayOn": "Show system tray icon",
+      "trayOff": "Hide system tray icon",
+      "notifySuccessOn": "Notify on successful capture/save",
+      "notifySuccessOff": "No notification on success",
+      "notifyAbortOn": "Notify when cancelled",
+      "notifyAbortOff": "No notification when cancelled",
+      "copyOnDoubleClickOn": "Copy on double-click",
+      "copyOnDoubleClickOff": "Don't copy on double-click",
+      "saveAfterCopyOn": "Save automatically after copying",
+      "saveAfterCopyOff": "Don't save after copying",
+      "copyPathAfterSaveOn": "Copy file path after saving",
+      "copyPathAfterSaveOff": "Don't copy file path after saving",
+      "undoLimit": "Undo/Redo history limit",
+      "undoStepsSuffix": " steps"
+    },
+    "appearance": {
+      "uiColor": "Main accent color",
+      "contrastColor": "Secondary contrast color",
+      "dimOpacity": "Dimming outside the selection",
+      "language": "Interface language",
+      "languageAuto": "Automatic"
+    },
+    "tools": {
+      "drawColor": "Default drawing color",
+      "userColors": "Custom palette",
+      "userColorsHint": "(click a swatch to select it; type a hex value or pick on the wheel, then press 'Add color')",
+      "thickness": "Stroke width",
+      "fontSize": "Default text size",
+      "counterSize": "Counter badge size",
+      "pixelateSize": "Pixelate block size",
+      "rectangleRadius": "Rectangle corner radius",
+      "markerSize": "Marker size"
+    },
+    "hotkeys": {
+      "intro": "Global hotkeys (leave empty to disable)",
+      "hint": "Click a box, then press a key combination to record it (press again to overwrite)",
+      "captureGui": "Interactive capture",
+      "captureFull": "Capture full screen",
+      "captureCursor": "Capture screen under cursor",
+      "disabledPlaceholder": "(off)"
+    },
+    "status": {
+      "error": "Error: {0}",
+      "applied": "Settings applied",
+      "savedApplyFailed": "Saved, but could not apply: {0}",
+      "resetDone": "Default settings restored",
+      "importDone": "Settings imported",
+      "exportDone": "Settings exported to {0}"
+    },
+    "dialog": {
+      "pickFolder": "Choose save folder",
+      "pickImportFile": "Choose a settings file to import",
+      "resetTitle": "Restore default settings?",
+      "resetMessage": "This will overwrite all current settings with the factory defaults. Are you sure?"
+    }
+  },
+  "about": {
+    "title": "About & Shortcuts",
+    "version": "Version {0}",
+    "tagline": "A kawaii screenshot tool for Windows.",
+    "shortcutsHeader": "Main shortcuts:",
+    "shortcut": {
+      "confirm": "Enter / Left click\n· Confirm selection / export image",
+      "cancel": "Esc / Right click\n· Cancel / close the overlay",
+      "save": "Ctrl + S\n· Save image to file",
+      "copy": "Ctrl + C\n· Copy image to clipboard",
+      "undoRedo": "Ctrl + Z / Ctrl + Y\n· Undo / Redo",
+      "tools": "P L A R C M T B I N G S\n· Choose a tool (hover the toolbar to see hints)"
+    }
+  },
+  "launcher": {
+    "title": "Quick launcher",
+    "subtitle": "Choose a mode and delay before capturing.",
+    "modeLabel": "Capture mode:",
+    "delayLabel": "Delay:",
+    "monitorLabel": "Monitor:",
+    "start": "Start capture",
+    "mode": {
+      "gui": "Region (interactive)",
+      "full": "Full screen",
+      "screen": "Specific monitor"
+    },
+    "delay": {
+      "now": "Now (0 seconds)",
+      "seconds": "{0} second delay"
+    }
+  },
+  "screen": {
+    "none": "(no monitor detected)",
+    "item": "Monitor {0}: {1}"
+  },
+  "notify": {
+    "default": "Notification",
+    "saved": {
+      "title": "Screenshot saved"
+    },
+    "copied": {
+      "title": "Copied",
+      "message": "The screenshot is on the clipboard"
+    },
+    "aborted": {
+      "title": "Cancelled",
+      "message": "The capture was cancelled"
+    }
+  },
+  "pin": {
+    "copy": "Copy image",
+    "save": "Save image as...",
+    "rotate": "Rotate 90° right",
+    "resetZoom": "Reset zoom to 100%",
+    "opacity": "Opacity",
+    "close": "Close pin"
+  },
+  "fileName": {
+    "title": "File name pattern",
+    "token": {
+      "year": "+ %Y (Year)",
+      "month": "+ %m (Month)",
+      "day": "+ %d (Day)",
+      "hour": "+ %H (Hour)",
+      "minute": "+ %M (Minute)",
+      "second": "+ %S (Second)"
+    },
+    "preview": "Preview: {0}",
+    "invalidChars": "Invalid characters: {0}"
+  },
+  "color": {
+    "picker": "Color picker",
+    "add": "Add color"
+  },
+  "tray": {
+    "captureGui": "Capture (interactive)",
+    "captureScreen": "Capture monitor",
+    "launcher": "Quick launcher...",
+    "about": "About & Shortcuts",
+    "settings": "Settings",
+    "openSaveFolder": "Open screenshots folder",
+    "exit": "Exit F-Shot"
+  },
+  "config": {
+    "error": {
+      "writeFailed": "Could not write config.json: {0}",
+      "sourceNotFound": "Settings file not found: {0}",
+      "invalidJson": "Invalid settings file (malformed JSON): {0}",
+      "processFailed": "Could not process settings: {0}",
+      "resetFailed": "Could not restore default settings: {0}",
+      "appNotReady": "The app is not ready to apply settings yet"
+    }
+  },
+  "cli": {
+    "cmd": {
+      "gui": "Open the interactive overlay.",
+      "full": "Capture the current screen and output to a file or the clipboard.",
+      "screen": "Capture the monitor with the given index and output to a file or the clipboard.",
+      "config": "Open the settings window.",
+      "version": "Show the version."
+    },
+    "arg": {
+      "delay": "Delay before capturing (milliseconds).",
+      "raw": "Write the PNG image as raw bytes to stdout (FR-OUT-09).",
+      "printGeometry": "Print the selection geometry to stdout (FR-OUT-10).",
+      "path": "File path to save the image to.",
+      "clipboard": "Copy the image to the clipboard instead of saving a file.",
+      "importFlameshot": "Import settings from flameshot.ini (optional path).",
+      "openDir": "Open the screenshots folder in Windows Explorer (FR-SYS-007).",
+      "export": "Export the current settings to a JSON file (FR-SYS-013).",
+      "import": "Import settings from a JSON file (FR-SYS-013).",
+      "reset": "Restore the default settings (FR-SYS-014)."
+    },
+    "msg": {
+      "openedSaveDir": "Opened screenshots folder: {0}",
+      "openDirFailed": "Could not open the folder: {0}",
+      "noSaveDir": "No save folder is configured.",
+      "exported": "Settings exported to {0}",
+      "imported": "Settings imported from {0}",
+      "reset": "Default settings restored.",
+      "flameshotImported": "Imported Flameshot settings from {0}",
+      "flameshotNotFound": "flameshot.ini not found at {0}",
+      "parseError": "Could not parse command-line arguments: {0}"
+    }
+  }
+}

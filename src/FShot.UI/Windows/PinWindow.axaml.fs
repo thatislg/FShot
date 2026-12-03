@@ -13,6 +13,7 @@ open Avalonia.Platform.Storage
 open SkiaSharp
 open FShot.Core.Domain
 open FShot.Platform.Win32.Clipboard
+open FShot.UI.Localization
 open FShot.Platform.Win32.Config
 open FShot.UI.Logging
 open FShot.UI.SkiaCanvas
@@ -252,14 +253,14 @@ type PinWindow() as this =
             item.Click.Add(fun _ -> action())
             menu.Items.Add(item) |> ignore
 
-        addItem "Sao chép ảnh" (fun () -> this.CopyToClipboard())
-        addItem "Lưu ảnh ra tệp..." (fun () -> this.SaveToFile())
+        addItem (Localizer.get "pin.copy") (fun () -> this.CopyToClipboard())
+        addItem (Localizer.get "pin.save") (fun () -> this.SaveToFile())
         menu.Items.Add(Separator()) |> ignore
-        addItem "Xoay 90° phải" (fun () -> this.ApplyRotation(PinMath.rotate angle true))
-        addItem "Khôi phục 100% zoom" (fun () -> this.ResetZoom())
+        addItem (Localizer.get "pin.rotate") (fun () -> this.ApplyRotation(PinMath.rotate angle true))
+        addItem (Localizer.get "pin.resetZoom") (fun () -> this.ResetZoom())
 
         let opacityMenu = MenuItem()
-        opacityMenu.Header <- "Độ mờ đục"
+        opacityMenu.Header <- Localizer.get "pin.opacity"
         for level in [ 1.0; 0.75; 0.5; 0.25 ] do
             let item = MenuItem()
             item.Header <- sprintf "%d%%" (int (level * 100.0))
@@ -268,7 +269,7 @@ type PinWindow() as this =
         menu.Items.Add(opacityMenu) |> ignore
 
         menu.Items.Add(Separator()) |> ignore
-        addItem "Đóng ghim" (fun () -> this.Close())
+        addItem (Localizer.get "pin.close") (fun () -> this.Close())
 
         menu.Open(this)
 

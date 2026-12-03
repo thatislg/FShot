@@ -6,6 +6,7 @@ open Avalonia.Interactivity
 open Avalonia.Markup.Xaml
 open Avalonia.Threading
 open FShot.Core.Domain
+open FShot.UI.Localization
 
 /// UserControl chỉnh sửa mẫu tên file với preview token strftime và phát hiện ký tự cấm.
 /// Xem tài liệu 11_06_ConfigWindow.md, mục 4 (P2.14, FR-CFG-003).
@@ -13,6 +14,7 @@ type FileNameEditor() as this =
     inherit UserControl()
 
     let mutable previewTimer: DispatcherTimer option = None
+    let mutable languageSubscription: IDisposable option = None
 
     do this.InitializeComponent()
 
@@ -46,7 +48,7 @@ type FileNameEditor() as this =
                 error.IsVisible <- false
             else
                 error.IsVisible <- true
-                error.Text <- sprintf "Ký tự không hợp lệ: %s" (String.concat " " (forbidden |> List.map string))
+                error.Text <- Localizer.format "fileName.invalidChars" [ box (String.concat " " (forbidden |> List.map string)) ]
 
         if not (isNull preview) then
             let valid =
@@ -55,7 +57,7 @@ type FileNameEditor() as this =
                 else
                     FileNamePatternValidator.safeFallbackPattern
             let resolved = FileNamePattern.resolve valid DateTime.Now
-            preview.Text <- sprintf "Xem trước: %s" resolved
+            preview.Text <- Localizer.format "fileName.preview" [ box resolved ]
 
     /// Bắt đầu cập nhật preview theo thời gian thực (mỗi giây).
     member this.StartLivePreview() =
@@ -68,6 +70,17 @@ type FileNameEditor() as this =
 
     member private this.OnPatternChanged(_: obj, _: TextChangedEventArgs) =
         this.UpdatePreview()
+
+    // Đổi ngôn ngữ: vẽ lại dòng xem trước / báo lỗi (chữ đặt từ code). Nghe sự kiện chỉ khi đang hiển thị.
+    override this.OnAttachedToVisualTree(e: Avalonia.VisualTreeAttachmentEventArgs) =
+        base.OnAttachedToVisualTree(e)
+        languageSubscription |> Option.iter (fun d -> d.Dispose())
+        languageSubscription <- Some (Localizer.languageChanged.Subscribe(fun _ -> this.UpdatePreview()))
+
+    override this.OnDetachedFromVisualTree(e: Avalonia.VisualTreeAttachmentEventArgs) =
+        base.OnDetachedFromVisualTree(e)
+        languageSubscription |> Option.iter (fun d -> d.Dispose())
+        languageSubscription <- None
 
     member private this.OnTokenClick(sender: obj, _: RoutedEventArgs) =
         match sender with

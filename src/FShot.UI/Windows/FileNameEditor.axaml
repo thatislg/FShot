@@ -1,25 +1,26 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:FShot.UI.Localization"
              x:Class="FShot.UI.Windows.FileNameEditor">
     <StackPanel Spacing="8">
-        <TextBlock Text="Mẫu định dạng tên tệp"
+        <TextBlock Text="{l:Tr fileName.title}"
                    FontWeight="SemiBold" />
         <TextBox x:Name="PatternBox"
                  PlaceholderText="fshot_%Y-%m-%d-%H%M%S"
                  TextChanged="OnPatternChanged" />
 
         <WrapPanel>
-            <Button Content="+ %Y (Năm)"    Tag="%Y" Click="OnTokenClick" Margin="0,0,6,6" />
-            <Button Content="+ %m (Tháng)"  Tag="%m" Click="OnTokenClick" Margin="0,0,6,6" />
-            <Button Content="+ %d (Ngày)"   Tag="%d" Click="OnTokenClick" Margin="0,0,6,6" />
-            <Button Content="+ %H (Giờ)"    Tag="%H" Click="OnTokenClick" Margin="0,0,6,6" />
-            <Button Content="+ %M (Phút)"   Tag="%M" Click="OnTokenClick" Margin="0,0,6,6" />
-            <Button Content="+ %S (Giây)"   Tag="%S" Click="OnTokenClick" Margin="0,0,6,6" />
+            <Button Content="{l:Tr fileName.token.year}"    Tag="%Y" Click="OnTokenClick" Margin="0,0,6,6" />
+            <Button Content="{l:Tr fileName.token.month}"  Tag="%m" Click="OnTokenClick" Margin="0,0,6,6" />
+            <Button Content="{l:Tr fileName.token.day}"   Tag="%d" Click="OnTokenClick" Margin="0,0,6,6" />
+            <Button Content="{l:Tr fileName.token.hour}"    Tag="%H" Click="OnTokenClick" Margin="0,0,6,6" />
+            <Button Content="{l:Tr fileName.token.minute}"   Tag="%M" Click="OnTokenClick" Margin="0,0,6,6" />
+            <Button Content="{l:Tr fileName.token.second}"   Tag="%S" Click="OnTokenClick" Margin="0,0,6,6" />
         </WrapPanel>
 
         <TextBlock x:Name="PreviewText"
                    Foreground="{DynamicResource ThemeControlHighlightBrush}"
-                   Text="Xem trước: " />
+                   Text="" />
 
         <TextBlock x:Name="ErrorText"
                    Foreground="Red"

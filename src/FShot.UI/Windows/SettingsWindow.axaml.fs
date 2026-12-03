@@ -13,6 +13,7 @@ open FShot.Core.Domain
 open FShot.Platform.Win32.Config
 open FShot.UI
 open FShot.UI.Logging
+open FShot.UI.Localization
 
 /// Cửa sổ cài đặt (Config Editor) gồm 4 tab + footer actions.
 /// Xem tài liệu 11_06_ConfigWindow.md (P2.13, FR-SYS-006, FR-CFG-100–FR-CFG-209).
@@ -21,7 +22,14 @@ type SettingsWindow() as this =
 
     let mutable originalConfig: AppConfig = AppConfig.Default
 
-    do this.InitializeComponent()
+    /// Cách vẽ lại nhãn của từng thanh trượt (theo tên thanh trượt) — dùng khi đổi ngôn ngữ (11_13).
+    let sliderLabelRefreshers = System.Collections.Generic.Dictionary<string, unit -> unit>()
+
+    do
+        this.InitializeComponent()
+        // Chữ trong XAML tự đổi theo ngôn ngữ; chữ đặt từ code thì vẽ lại ở đây.
+        let subscription = Localizer.languageChanged.Subscribe(fun _ -> this.RefreshCodeTexts())
+        this.Closed.Add(fun _ -> subscription.Dispose())
 
     member private this.InitializeComponent() =
         AvaloniaXamlLoader.Load(this)
@@ -46,16 +54,38 @@ type SettingsWindow() as this =
         let t = this.Toggle(name)
         if not (isNull t) then t.IsChecked <- Nullable<bool>(value)
 
-    member private this.SetSlider(name: string) (labelName: string) (value: float) (suffix: string) =
+    /// suffix là hàm để đơn vị (ví dụ " bước") đổi theo ngôn ngữ hiện hành.
+    member private this.SetSlider(name: string) (labelName: string) (value: float) (suffix: unit -> string) =
         let s = this.Slider(name)
         let l = this.Label(labelName)
         if not (isNull s) then
             s.Value <- value
             // Cập nhật nhãn theo giá trị mỗi khi người dùng kéo thanh trượt.
             s.ValueChanged.Add(fun e ->
-                if not (isNull l) then l.Text <- sprintf "%.0f%s" e.NewValue suffix)
+                if not (isNull l) then l.Text <- sprintf "%.0f%s" e.NewValue (suffix ()))
             |> ignore
-        if not (isNull l) then l.Text <- sprintf "%.0f%s" value suffix
+        if not (isNull l) then l.Text <- sprintf "%.0f%s" value (suffix ())
+        if not (isNull s) && not (isNull l) then
+            sliderLabelRefreshers[name] <- (fun () -> l.Text <- sprintf "%.0f%s" s.Value (suffix ()))
+
+    /// Các lựa chọn ngôn ngữ: tên ngôn ngữ luôn viết bằng chính ngôn ngữ đó, chỉ "Tự động" được dịch.
+    member private this.LanguageItems() =
+        [ ("auto", Localizer.get "settings.appearance.languageAuto")
+          ("vi", "Tiếng Việt")
+          ("en", "English")
+          ("ja", "日本語") ]
+
+    /// Vẽ lại các chữ đặt từ code khi đổi ngôn ngữ (chữ trong XAML đã tự đổi).
+    member private this.RefreshCodeTexts() =
+        for refresh in sliderLabelRefreshers.Values do
+            refresh ()
+        let combo = this.Combo("LanguageCombo")
+        if not (isNull combo) then
+            for item in combo.Items do
+                match item with
+                | :? ComboBoxItem as comboItem when string comboItem.Tag = "auto" ->
+                    comboItem.Content <- Localizer.get "settings.appearance.languageAuto"
+                | _ -> ()
 
     member private this.SliderValue(name: string) =
         let s = this.Slider(name)
@@ -94,7 +124,7 @@ type SettingsWindow() as this =
         this.SetToggle "SavePathFixedToggle" c.SavePathFixed
         (this.FindControl<FileNameEditor>("FileNameEditorControl")).Pattern <- c.FilenamePattern
         this.SetComboItems "ExtensionCombo" [ ("png", "PNG"); ("jpg", "JPG") ] c.SaveAsFileExtension
-        this.SetSlider "JpegQualitySlider" "JpegQualityLabel" (float c.JpegQuality) "%"
+        this.SetSlider "JpegQualitySlider" "JpegQualityLabel" (float c.JpegQuality) (fun () -> "%")
         this.SetToggle "StartupToggle" c.StartupLaunch
         this.SetToggle "TrayIconToggle" (not c.DisabledTrayIcon)
         this.SetToggle "ShowDesktopNotificationToggle" c.ShowDesktopNotification
@@ -102,20 +132,20 @@ type SettingsWindow() as this =
         this.SetToggle "CopyOnDoubleClickToggle" c.CopyOnDoubleClick
         this.SetToggle "SaveAfterCopyToggle" c.SaveAfterCopy
         this.SetToggle "CopyPathAfterSaveToggle" c.CopyPathAfterSave
-        this.SetSlider "UndoLimitSlider" "UndoLimitLabel" (float c.UndoLimit) " bước"
+        this.SetSlider "UndoLimitSlider" "UndoLimitLabel" (float c.UndoLimit) (fun () -> Localizer.get "settings.general.undoStepsSuffix")
 
         (this.FindControl<ColorSelector>("UiColorSelector")).Color <- c.UiColor
         (this.FindControl<ColorSelector>("ContrastUiColorSelector")).Color <- c.ContrastUiColor
-        this.SetSlider "ContrastOpacitySlider" "ContrastOpacityLabel" (float (int c.ContrastOpacity)) ""
-        this.SetComboItems "LanguageCombo" [ ("auto", "Tự động"); ("vi", "Tiếng Việt"); ("en", "English") ] c.UiLanguage
+        this.SetSlider "ContrastOpacitySlider" "ContrastOpacityLabel" (float (int c.ContrastOpacity)) (fun () -> "")
+        this.SetComboItems "LanguageCombo" (this.LanguageItems()) c.UiLanguage
 
-        this.SetSlider "DrawThicknessSlider" "DrawThicknessLabel" c.DrawThickness " px"
-        this.SetSlider "DrawFontSizeSlider" "DrawFontSizeLabel" c.DrawFontSize " pt"
+        this.SetSlider "DrawThicknessSlider" "DrawThicknessLabel" c.DrawThickness (fun () -> " px")
+        this.SetSlider "DrawFontSizeSlider" "DrawFontSizeLabel" c.DrawFontSize (fun () -> " pt")
         (this.FindControl<ColorSelector>("DrawColorSelector")).Color <- c.DrawColor
-        this.SetSlider "CircleCounterSlider" "CircleCounterLabel" c.DrawCircleCounterSize " px"
-        this.SetSlider "PixelateSlider" "PixelateLabel" (float c.DrawPixelateSize) " px"
-        this.SetSlider "RectangleRadiusSlider" "RectangleRadiusLabel" c.DrawRectangleRadius " px"
-        this.SetSlider "MarkerSizeSlider" "MarkerSizeLabel" c.DrawMarkerSize " px"
+        this.SetSlider "CircleCounterSlider" "CircleCounterLabel" c.DrawCircleCounterSize (fun () -> " px")
+        this.SetSlider "PixelateSlider" "PixelateLabel" (float c.DrawPixelateSize) (fun () -> " px")
+        this.SetSlider "RectangleRadiusSlider" "RectangleRadiusLabel" c.DrawRectangleRadius (fun () -> " px")
+        this.SetSlider "MarkerSizeSlider" "MarkerSizeLabel" c.DrawMarkerSize (fun () -> " px")
 
         let keyFor action = HotkeyConfigs.tryKey action c.Hotkeys |> Option.defaultValue ""
         this.Text("CaptureGuiKeyBox").Text <- keyFor HotkeyAction.CaptureGui
@@ -184,16 +214,16 @@ type SettingsWindow() as this =
         let config = this.CollectConfig()
         match ConfigStore.trySaveConfig config with
         | Error err ->
-            this.ShowStatus (sprintf "Lỗi: %s" err) true
-            FShotLog.write (sprintf "[Settings] Save failed: %s" err)
+            this.ShowStatus (Localizer.format "settings.status.error" [ box (ConfigRuntime.describeConfigError err) ]) true
+            FShotLog.write (sprintf "[Settings] Save failed: %A" err)
         | Ok () ->
             FShotLog.write "[Settings] Config saved"
             match this.TryApplyRuntime() with
             | Ok () ->
-                this.ShowStatus "Đã áp dụng thành công" false
+                this.ShowStatus (Localizer.get "settings.status.applied") false
                 if closeAfter then this.Close()
             | Error err ->
-                this.ShowStatus (sprintf "Đã lưu nhưng áp dụng thất bại: %s" err) true
+                this.ShowStatus (Localizer.format "settings.status.savedApplyFailed" [ box err ]) true
                 FShotLog.write (sprintf "[Settings] Apply failed: %s" err)
 
     /// Gọi App.ApplyConfigAfterSave() qua cầu nối ConfigRuntime để áp dụng cho instance đang chạy.
@@ -253,7 +283,7 @@ type SettingsWindow() as this =
                 try
                     let topLevel = TopLevel.GetTopLevel(this)
                     if not (isNull topLevel) then
-                        let options = FolderPickerOpenOptions(Title = "Chọn thư mục lưu ảnh", AllowMultiple = false)
+                        let options = FolderPickerOpenOptions(Title = Localizer.get "settings.dialog.pickFolder", AllowMultiple = false)
                         let! result = topLevel.StorageProvider.OpenFolderPickerAsync(options) |> Async.AwaitTask
                         if result.Count > 0 then
                             let path = result[0].TryGetLocalPath()
@@ -276,18 +306,18 @@ type SettingsWindow() as this =
     member private this.OnResetClick(_: obj, _: RoutedEventArgs) =
         // Xác nhận trước khi khôi phục mặc định (FR-SYS-014).
         Async.StartImmediate(async {
-            let! confirmed = this.ConfirmAsync "Khôi phục cấu hình mặc định?" "Thao tác này sẽ ghi đè toàn bộ cấu hình hiện tại về giá trị xuất xưởng. Bạn có chắc chắn?"
+            let! confirmed = this.ConfirmAsync (Localizer.get "settings.dialog.resetTitle") (Localizer.get "settings.dialog.resetMessage")
             if confirmed then
                 match ConfigStore.resetConfig() with
                 | Ok () ->
                     originalConfig <- AppConfig.Default
                     this.LoadConfig()
                     this.TryApplyRuntime() |> ignore
-                    this.ShowStatus "Đã khôi phục cấu hình mặc định" false
+                    this.ShowStatus (Localizer.get "settings.status.resetDone") false
                     FShotLog.write "[Settings] Config reset to defaults"
                 | Error err ->
-                    this.ShowStatus (sprintf "Lỗi: %s" err) true
-                    FShotLog.write (sprintf "[Settings] Reset failed: %s" err)
+                    this.ShowStatus (Localizer.format "settings.status.error" [ box (ConfigRuntime.describeConfigError err) ]) true
+                    FShotLog.write (sprintf "[Settings] Reset failed: %A" err)
         })
 
     member private this.OnImportClick(_: obj, _: RoutedEventArgs) =
@@ -296,7 +326,7 @@ type SettingsWindow() as this =
                 try
                     let topLevel = TopLevel.GetTopLevel(this)
                     if not (isNull topLevel) then
-                        let options = FilePickerOpenOptions(Title = "Chọn file cấu hình để nhập", AllowMultiple = false)
+                        let options = FilePickerOpenOptions(Title = Localizer.get "settings.dialog.pickImportFile", AllowMultiple = false)
                         let jsonType = FilePickerFileType("JSON (*.json)")
                         jsonType.Patterns <- ResizeArray [ "*.json" ]
                         options.FileTypeFilter <- ResizeArray [ jsonType ]
@@ -308,11 +338,11 @@ type SettingsWindow() as this =
                                 | Ok () ->
                                     this.LoadConfig()
                                     this.TryApplyRuntime() |> ignore
-                                    this.ShowStatus "Đã nhập cấu hình thành công" false
+                                    this.ShowStatus (Localizer.get "settings.status.importDone") false
                                     FShotLog.write (sprintf "[Settings] Imported config from %s" path)
                                 | Error err ->
-                                    this.ShowStatus (sprintf "Lỗi: %s" err) true
-                                    FShotLog.write (sprintf "[Settings] Import failed: %s" err)
+                                    this.ShowStatus (Localizer.format "settings.status.error" [ box (ConfigRuntime.describeConfigError err) ]) true
+                                    FShotLog.write (sprintf "[Settings] Import failed: %A" err)
                 with ex ->
                     FShotLog.writeEx "[Settings] Import config failed" ex
             }
@@ -338,11 +368,11 @@ type SettingsWindow() as this =
                                 | p -> p
                             match ConfigStore.exportConfigTo path with
                             | Ok () ->
-                                this.ShowStatus (sprintf "Đã xuất cấu hình ra %s" path) false
+                                this.ShowStatus (Localizer.format "settings.status.exportDone" [ box path ]) false
                                 FShotLog.write (sprintf "[Settings] Exported config to %s" path)
                             | Error err ->
-                                this.ShowStatus (sprintf "Lỗi: %s" err) true
-                                FShotLog.write (sprintf "[Settings] Export failed: %s" err)
+                                this.ShowStatus (Localizer.format "settings.status.error" [ box (ConfigRuntime.describeConfigError err) ]) true
+                                FShotLog.write (sprintf "[Settings] Export failed: %A" err)
                 with ex ->
                     FShotLog.writeEx "[Settings] Export config failed" ex
             }
@@ -372,11 +402,11 @@ type SettingsWindow() as this =
             btns.Spacing <- 12.0
 
             let yes = Button()
-            yes.Content <- "Có"
+            yes.Content <- Localizer.get "common.yes"
             yes.Click.Add(fun _ -> win.Close(true))
 
             let no = Button()
-            no.Content <- "Không"
+            no.Content <- Localizer.get "common.no"
             no.Click.Add(fun _ -> win.Close(false))
 
             btns.Children.Add(yes)
