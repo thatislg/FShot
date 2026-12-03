@@ -1,4 +1,13 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <!-- Khi đóng gói bằng FShot.Packaging (.wapproj), MSBuildProjectExtensionsPath bị đổi sang obj\wappublish\<rid>\
+       nhưng thư mục đó không có nuget.g.props / nuget.g.targets. Hệ quả: Avalonia.props/targets không được nạp,
+       bước biên dịch XAML bị bỏ qua và app chết lúc khởi động với lỗi "No precompiled XAML found for FShot.UI.App".
+       Nạp bù các file NuGet sinh ra ở obj\ khi đường dẫn kia thiếu. Build thường không bị ảnh hưởng (điều kiện sai). -->
+  <Import Project="$(MSBuildProjectDirectory)\obj\$(MSBuildProjectFile).nuget.g.props"
+          Condition="!Exists('$(MSBuildProjectExtensionsPath)$(MSBuildProjectFile).nuget.g.props') and Exists('$(MSBuildProjectDirectory)\obj\$(MSBuildProjectFile).nuget.g.props')" />
+
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
@@ -17,7 +26,10 @@
   <ItemGroup>
     <Compile Include="Logging\FShotLog.fs" />
     <Compile Include="Cli\CliArguments.fs" />
+    <Compile Include="Localization\UiText.fs" />
     <Compile Include="SkiaCanvas\ToolbarIcons.fs" />
+    <Compile Include="SkiaCanvas\ToolbarInteraction.fs" />
+    <Compile Include="SkiaCanvas\ToolbarVisuals.fs" />
     <Compile Include="SkiaCanvas\CaptureCanvasEvents.fs" />
     <Compile Include="Windows\PinWindow.axaml.fs" />
     <Compile Include="SkiaCanvas\CaptureCanvas.axaml.fs" />
@@ -65,4 +77,15 @@
     <ProjectReference Include="..\FShot.Rendering.Skia\FShot.Rendering.Skia.fsproj" />
     <ProjectReference Include="..\FShot.Platform.Win32\FShot.Platform.Win32.fsproj" />
   </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+  <!-- Nạp bù nuget.g.targets (xem chú thích ở đầu file); đặt sau Sdk.targets giống vị trí chuẩn của MSBuild. -->
+  <Import Project="$(MSBuildProjectDirectory)\obj\$(MSBuildProjectFile).nuget.g.targets"
+          Condition="!Exists('$(MSBuildProjectExtensionsPath)$(MSBuildProjectFile).nuget.g.targets') and Exists('$(MSBuildProjectDirectory)\obj\$(MSBuildProjectFile).nuget.g.targets')" />
+
+  <!-- Chặn build nếu Avalonia build tasks không được nạp, để không bao giờ ra bản cài thiếu XAML mà không biết. -->
+  <Target Name="FShotEnsureAvaloniaXamlCompilation" BeforeTargets="CoreCompile">
+    <Error Condition="'$(AvaloniaBuildTasksLocation)' == ''"
+           Text="Avalonia build targets chưa được nạp (MSBuildProjectExtensionsPath=$(MSBuildProjectExtensionsPath)). XAML sẽ không được biên dịch và app sẽ không khởi động. Hãy chạy restore cho FShot.UI trước khi đóng gói." />
+  </Target>
 </Project>

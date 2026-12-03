@@ -46,6 +46,7 @@ let ``ConfigSnapshot tùy chỉnh lưu đúng giá trị`` () =
         UiColor = Color.Blue
         ContrastUiColor = Color.Black
         ContrastOpacity = 128uy
+        UiLanguage = "auto"
     }
     Assert.Equal(LineTool, config.DefaultTool)
     Assert.Equal(Color.Blue, config.DefaultColor)
@@ -89,6 +90,7 @@ let ``ConfigSnapshot khởi tạo OverlayState tạo đúng CurrentStyle`` () =
         UiColor = Color.Green
         ContrastUiColor = Color.Black
         ContrastOpacity = 200uy
+        UiLanguage = "auto"
     }
     let state = FShot.Core.State.OverlayStateLogic.init capture config
     Assert.Equal(ArrowTool, state.CurrentTool)
@@ -358,3 +360,18 @@ let ``ConfigJson deserializeOrDefault fallback an toàn khi JSON lỗi hoặc th
     Assert.True(partialResult.ShowDesktopNotification)
     Assert.False(partialResult.ShowAbortNotification)
     Assert.False(partialResult.DisabledTrayIcon)
+
+/// ToSnapshot mang ngôn ngữ giao diện sang ConfigSnapshot để Overlay đọc được (11_11, mục 6.7).
+[<Fact>]
+let ``ToSnapshot mang theo UiLanguage đã chuẩn hóa`` () =
+    let appCfg = { AppConfig.Default with UiLanguage = "  JA " }
+    let snapshot = appCfg.ToSnapshot()
+    Assert.Equal("ja", snapshot.UiLanguage)
+
+/// FromSnapshot giữ nguyên UiLanguage khi đi hai chiều.
+[<Fact>]
+let ``FromSnapshot giữ UiLanguage`` () =
+    let snapshot = { ConfigSnapshot.Default with UiLanguage = "en" }
+    let appCfg = AppConfig.FromSnapshot(snapshot)
+    Assert.Equal("en", appCfg.UiLanguage)
+    Assert.Equal("en", appCfg.ToSnapshot().UiLanguage)

@@ -57,6 +57,10 @@ type ConfigSnapshot = {
 
     /// Độ mờ lớp phủ ngoài vùng chọn, 0–255 (FR-CFG-102).
     ContrastOpacity: byte
+
+    /// Ngôn ngữ giao diện: "auto" | "vi" | "en" | "ja" (dùng cho tooltip toolbar).
+    /// Xem 11_11_ToolbarHoverAndShortcutHint.md, mục 6.7.
+    UiLanguage: string
 } with
     /// Cấu hình mặc định cho MVP.
     static member Default = {
@@ -76,6 +80,7 @@ type ConfigSnapshot = {
         UiColor = { R = 56uy; G = 189uy; B = 248uy; A = 255uy }   // #38BDF8
         ContrastUiColor = { R = 15uy; G = 23uy; B = 42uy; A = 255uy } // #0F172A
         ContrastOpacity = 190uy
+        UiLanguage = "auto"
     }
 
 /// Hành động toàn cục có thể gán phím nóng (FR-SH-028–FR-SH-030).
@@ -445,6 +450,7 @@ type AppConfig = {
             UiColor = uiColor
             ContrastUiColor = contrastUiColor
             ContrastOpacity = norm.ContrastOpacity
+            UiLanguage = norm.UiLanguage
         }
 
     /// Tạo AppConfig từ ConfigSnapshot.
@@ -495,7 +501,7 @@ type AppConfig = {
         PredefinedColorPaletteLarge = false
         UserColors = []
         Buttons = []
-        UiLanguage = ConfigDefaults.defaultUiLanguage
+        UiLanguage = snapshot.UiLanguage
         FontFamily = ""
         DrawFontSize = snapshot.DefaultFontSize
         DrawCircleCounterSize = snapshot.DrawCircleCounterSize

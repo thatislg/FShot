@@ -56,6 +56,8 @@ Penpot self-hosted gộp màu và opacity thành một color property duy nhất
 
 ### 1.4. Giá trị properties theo trạng thái
 
+> **Cập nhật 2026-12-03:** bảng dưới là mock theme tối cũ. Ứng dụng thật dùng nền kem và **không có màu cố định** cho Hover/Pressed/Active: các màu này suy ra từ `UiColor` người dùng chọn. Xem `11_UI_Avalonia/11_11_ToolbarHoverAndShortcutHint.md`, mục 5.1. Khi dựng mock Penpot, dùng màu chính mặc định `#38BDF8` để minh hoạ.
+
 | Trạng thái | `Fill` | `IconColor` |
 | :--- | :--- | :--- |
 | Default | `#FFFFFF` opacity `0` | `#FFFFFF` opacity `0.85` |

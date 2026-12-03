@@ -150,14 +150,19 @@ Toolbar luôn đặt ngoài vùng chọn, cách ít nhất `8px`. Trong trườn
 
 ### 5.2. Hover
 
-- Nền trắng `12%` opacity.
-- Icon trắng đậm, opacity `1.00`.
-- Xuất hiện khi chuột nằm trên nút.
+> **Cập nhật 2026-12-03:** màu không còn cố định mà suy ra từ màu chính (`UiColor`) người dùng chọn trong Cài đặt. Xem `11_UI_Avalonia/11_11_ToolbarHoverAndShortcutHint.md`, mục 5.1.
+
+- Nền: màu chính trộn 18% trên nền toolbar, bo góc 6px; viền 1px màu chính trộn 45%.
+- Icon giữ màu gốc và phóng từ 24px lên 28px (120 ms, ease-out); nhấn giữ thì 26px.
+- Nút Hủy: nền hồng nhạt `#FFE4E6`, viền `#FDA4AF` (cố định vì mang nghĩa cảnh báo).
+- Nút Disabled không có hover.
+- Con trỏ chuột: bàn tay trên nút bấm được, mũi tên trên nút tắt và nền toolbar.
+- Dừng chuột ~450 ms thì hiện tooltip "Tên công cụ + phím tắt".
 
 ### 5.3. Active
 
-- Nền accent `#7C3AED` đục.
-- Icon trắng đậm.
+- Nền: màu chính (`UiColor`) đục; viền 2px màu chính làm tối 30%. Khi hover: màu chính sáng thêm 15%.
+- Icon (khi không có màu riêng): trắng hoặc nâu đậm, chọn theo độ tương phản với màu chính.
 - Áp dụng cho công cụ annotation đang được kích hoạt. Trong nhóm Action, nút `Cancel` không dùng variant Active.
 
 ### 5.4. Disabled
@@ -236,11 +241,16 @@ Người dùng có thể chuyển công cụ bằng phím tắt mà không cần
 | `M` | Marker |
 | `T` | Text |
 | `B` | Pixelate |
+| `I` | Invert |
+| `N` | Circle Counter (Đánh số) |
+| `G` | Icon (Biểu tượng) |
+| `S` | Selection |
 | `Esc` | Cancel / về Selection tool |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Shift+Z` / `Ctrl+Y` | Redo |
 | `Ctrl+C` | Copy |
 | `Ctrl+S` | Save |
+| `Ctrl+P` | Pin (Ghim lên màn hình) |
 
 ---
 
