@@ -91,12 +91,17 @@ clipboard
 
 ## Copyright and trademark info
 ```
-© 2026 LMO
+© 2026 LMO-LAB. All rights reserved.
+```
+
+## Additional license terms
+```
+F-Shot is open-source software released under the MIT License. Full license text: https://github.com/thatislg/FShot/blob/main/LICENSE
 ```
 
 ## Developed by
 ```
-LMO
+LMO-LAB
 ```
 
 ---

@@ -91,10 +91,15 @@ PrintScreen
 
 ## Copyright and trademark info
 ```
-© 2026 LMO
+© 2026 LMO-LAB. All rights reserved.
+```
+
+## Additional license terms
+```
+F-Shot は MIT ライセンスで公開されているオープンソースソフトウェアです。ライセンス全文：https://github.com/thatislg/FShot/blob/main/LICENSE
 ```
 
 ## Developed by
 ```
-LMO
+LMO-LAB
 ```
