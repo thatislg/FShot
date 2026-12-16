@@ -86,3 +86,6 @@ FShot.Packaging/BundleArtifacts/
 
 # Project thử nghiệm bộ gõ BambooMintKey (TSF), chỉ giữ ở máy local
 BambooMintKeyTest/
+
+# Python cache
+__pycache__/

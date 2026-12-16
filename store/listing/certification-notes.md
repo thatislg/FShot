@@ -1,5 +1,12 @@
 # Ghi chú nộp Store (ngoài Store listings)
 
+## Restricted capability: runFullTrust (bản ngắn)
+Dán vào Submission options → Restricted capabilities → ô giải trình runFullTrust (tiếng Anh).
+
+```
+F-Shot is a Win32 desktop screenshot tool (.NET/Avalonia) packaged as MSIX, so runFullTrust is required to run. It is used for multi-monitor screen capture, a global hotkey, a tray icon and clipboard access. No network access, no data collection, no drivers or services. Open source (MIT): github.com/thatislg/FShot
+```
+
 ## Notes for certification
 Dán vào Submission options → Notes for certification (tiếng Anh).
 
