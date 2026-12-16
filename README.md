@@ -32,13 +32,16 @@ Dự án được phát triển với sự giúp đỡ của hai dev AI chuyên 
 - ✅ Lưu file (`Ctrl+S`) với Save As dialog và tự động đóng overlay.
 - ✅ Copy vào clipboard Windows định dạng kép `CF_DIB + PNG`, giữ alpha channel cho app như Zalo/Telegram/Discord/Chrome.
 - ✅ Xử lý Mixed DPI & High-DPI trên đa màn hình.
+- ✅ CLI (`fshot gui`, `fshot full`, `fshot screen`, `fshot config`), hỗ trợ delay, xuất raw PNG ra stdout.
+- ✅ System tray, phím nóng toàn cục (mặc định `PrintScreen`, tùy chỉnh được), khởi động cùng Windows (cả bản Microsoft Store).
+- ✅ Cửa sổ Settings, Quick launcher, ghim ảnh (Pin) nổi trên màn hình.
+- ✅ Giao diện đa ngôn ngữ: Tiếng Việt, English, 日本語.
+- ✅ Nhập cấu hình từ Flameshot.
 
 ### Đang phát triển
 
-- 🚧 CLI parser (`fshot gui`, `fshot full`, `fshot screen`).
-- 🚧 System tray, global hotkey `Win+Shift+X`, khởi động cùng Windows.
-- 🚧 Config UI, Pin widget, Magnifier/Eyedropper.
-- 🚧 Imgur upload, snap-to-grid, i18n.
+- 🚧 Magnifier / Eyedropper.
+- 🚧 Imgur upload, snap-to-grid.
 
 ---
 
@@ -94,5 +97,5 @@ Copyright (c) 2026 LMO
 ## Lời cảm ơn
 
 Cảm ơn **kimi-k2.7** và **Google Gemini** đã đồng hành thiết kế kiến trúc, triển khai tính năng và debug những vấn đề tinh vi như clipboard lifecycle trên Windows.  
-Cảm ơn **Claude** đã lo phần chuẩn bị phát hành: đóng gói MSIX, bộ icon Store, khởi động cùng Windows cho bản Store và privacy policy.  
+Cảm ơn **Claude** đã đồng hành ở khâu phát hành: đóng gói MSIX, bộ icon Store, khởi động cùng Windows cho bản Store và privacy policy.  
 Cảm ơn cộng đồng Flameshot vì đã tạo ra một công cụ tuyệt vời để chúng ta có cảm hứng làm lại nó theo cách của riêng mình.
