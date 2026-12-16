@@ -91,7 +91,7 @@ PrintScreen
 
 ## Copyright and trademark info
 ```
-© 2026 LMO-LAB. All rights reserved.
+© 2026 LMO-LAB. Licensed under the MIT License.
 ```
 
 ## Additional license terms

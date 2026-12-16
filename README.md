@@ -90,7 +90,7 @@ dotnet run --project src/FShot.UI
 
 Dự án được phát hành dưới giấy phép [MIT](LICENSE).
 
-Copyright (c) 2026 LMO
+Copyright (c) 2026 LMO-LAB
 
 ---
 
