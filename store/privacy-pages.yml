@@ -1,0 +1,35 @@
+# Đăng trang Privacy Policy của F-Shot (thư mục store/privacy) lên GitHub Pages.
+# Chỉ thư mục này được public, tài liệu khác trong repo không bị đưa lên.
+# Bật một lần: Settings > Pages > Build and deployment > Source = "GitHub Actions".
+# URL: https://<user>.github.io/<repo>/  (index.html = English, vi.html, ja.html)
+name: Privacy policy pages
+
+on:
+  push:
+    branches: [main, master]
+    paths: ["store/privacy/**", ".github/workflows/privacy-pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: store/privacy
+      - id: deployment
+        uses: actions/deploy-pages@v4

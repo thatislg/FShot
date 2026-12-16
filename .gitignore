@@ -79,3 +79,7 @@ AppPackages/
 *.appx
 *.appxbundle
 FShot.Packaging/BundleArtifacts/
+
+# Khóa ký gói MSIX (Store tự ký lại; không đưa khóa riêng vào repo)
+*.pfx
+*.assets.cache

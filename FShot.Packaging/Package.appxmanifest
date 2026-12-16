@@ -3,17 +3,18 @@
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap rescap">
+  IgnorableNamespaces="uap desktop rescap">
 
   <Identity
-    Name="d9b90a1b-8475-4dcd-a6e0-3f02a3d34536"
-    Publisher="CN=NTQJ-"
-    Version="0.1.3.0" />
+    Name="LMO-LAB.F-Shot"
+    Publisher="CN=26176BF7-32C3-4FEF-BB1E-2318CA3696D1"
+    Version="1.0.0.0" />
 
   <Properties>
-    <DisplayName>FShot.Packaging</DisplayName>
-    <PublisherDisplayName>NTQJ-</PublisherDisplayName>
+    <DisplayName>F-Shot</DisplayName>
+    <PublisherDisplayName>LMO-LAB</PublisherDisplayName>
     <Logo>Images\StoreLogo.png</Logo>
   </Properties>
 
@@ -30,19 +31,33 @@
       Executable="$targetnametoken$.exe"
       EntryPoint="$targetentrypoint$">
       <uap:VisualElements
-        DisplayName="FShot.Packaging"
-        Description="FShot.Packaging"
+        DisplayName="F-Shot"
+        Description="Fast, lightweight screenshot and annotation tool for Windows."
         BackgroundColor="transparent"
         Square150x150Logo="Images\Square150x150Logo.png"
         Square44x44Logo="Images\Square44x44Logo.png">
-        <uap:DefaultTile Wide310x150Logo="Images\Wide310x150Logo.png" />
+        <uap:DefaultTile
+          Wide310x150Logo="Images\Wide310x150Logo.png"
+          Square71x71Logo="Images\SmallTile.png"
+          Square310x310Logo="Images\LargeTile.png"
+          ShortName="F-Shot" />
         <uap:SplashScreen Image="Images\SplashScreen.png" />
       </uap:VisualElements>
+      <Extensions>
+        <!-- Khởi động cùng Windows khi cài bằng MSIX (khóa HKCU\...\Run bị ảo hóa trong package).
+             TaskId phải trùng StartupRegistration.startupTaskId.
+             Token $targetnametoken$ không được thay trong Extensions nên phải ghi đường dẫn thật (khớp Executable của Application trong bin\...\AppxManifest.xml). Mặc định tắt; app bật khi người dùng chọn. -->
+        <desktop:Extension
+          Category="windows.startupTask"
+          Executable="FShot.UI\FShot.UI.exe"
+          EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="FShotStartup" Enabled="false" DisplayName="F-Shot" />
+        </desktop:Extension>
+      </Extensions>
     </Application>
   </Applications>
 
   <Capabilities>
-    <Capability Name="internetClient" />
     <rescap:Capability Name="runFullTrust" />
   </Capabilities>
 </Package>

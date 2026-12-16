@@ -12,7 +12,8 @@
                    FontSize="28"
                    FontWeight="Bold"
                    HorizontalAlignment="Center" />
-        <TextBlock Text="{l:Tr about.version, Arg0=0.1.0}"
+        <!-- Chữ phiên bản được gán trong AboutWindow.axaml.fs (lấy từ package / assembly). -->
+        <TextBlock x:Name="VersionText"
                    HorizontalAlignment="Center"
                    Foreground="Gray" />
         <TextBlock Text="{l:Tr about.tagline}"

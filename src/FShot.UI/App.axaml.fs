@@ -31,7 +31,7 @@ open FShot.UI.Localization
 open SkiaSharp
 
 /// Khởi tạo ứng dụng Avalonia, quản lý overlay chụp và tray icon.
-type App() as this =
+type App() =
     inherit Application()
 
     [<DefaultValue>]

@@ -13,12 +13,12 @@ Tôi thích dùng [Flameshot](https://flameshot.org). Nhưng mỗi khi muốn đ
 Vì vậy, tôi quyết định làm lại một công cụ tương tự bằng stack quen thuộc hơn:
 
 - **F#** — ngôn ngữ chủ đạo cho domain model, immutable records, discriminated unions và pattern matching rõ ràng.
-- **Avalonia UI 11** — UI desktop cross-platform, hỗ trợ cửa sổ borderless/topmost và render Skia.
+- **Avalonia UI 12** — UI desktop cross-platform, hỗ trợ cửa sổ borderless/topmost và render Skia.
 - **SkiaSharp** — vẽ 2D hiệu năng cao, quản lý pixel chính xác.
 - **Windows.Graphics.Capture** — chụp màn hình hiện đại, xử lý đúng Mixed DPI và đa màn hình.
 
 Dự án được phát triển với sự giúp đỡ của hai dev AI chuyên nghiệp: **kimi-k2.7** và **Google Gemini**.  
-(Tôi không thuê Claude vì anh ta hơi... ảo tưởng về giá.)
+Đến khâu phát hành thì **Claude** cũng nhập hội. Ban đầu tôi không thuê vì anh ta hơi... ảo tưởng về giá, nhưng giờ giá đã "hạ cánh", nên anh ta được giao phần đưa F-Shot lên Microsoft Store.
 
 ---
 
@@ -94,4 +94,5 @@ Copyright (c) 2026 LMO
 ## Lời cảm ơn
 
 Cảm ơn **kimi-k2.7** và **Google Gemini** đã đồng hành thiết kế kiến trúc, triển khai tính năng và debug những vấn đề tinh vi như clipboard lifecycle trên Windows.  
+Cảm ơn **Claude** đã lo phần chuẩn bị phát hành: đóng gói MSIX, bộ icon Store, khởi động cùng Windows cho bản Store và privacy policy.  
 Cảm ơn cộng đồng Flameshot vì đã tạo ra một công cụ tuyệt vời để chúng ta có cảm hứng làm lại nó theo cách của riêng mình.
