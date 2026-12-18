@@ -1,8 +1,8 @@
 # F-Shot Linux — Master Progress Tracking
 
 - **Cập nhật gần nhất:** 2026-12-19
-- **Tiến độ tổng quan:** `[ 0 / 30 ] Tasks thực thi hoàn thành (0%)` *(Giai đoạn Nghiên cứu & Thiết kế chi tiết 20 tài liệu tại `docs/2.Design/Phase2` đã hoàn thành 100%)*
-- **Mục tiêu hiện tại:** Bắt đầu **Sub-Phase 1 (Milestones P2.M01 & P2.M02)** — Tách `FShot.Platform.Abstractions` + `FShot.Platform.Common` và đưa `FShot.UI` + toàn bộ Unit/Headless Tests chạy xanh 100% trên Linux.
+- **Tiến độ tổng quan:** `[ 9 / 30 ] Tasks thực thi hoàn thành (30%)` *(Giai đoạn Nghiên cứu & Thiết kế chi tiết 20 tài liệu tại `docs/2.Design/Phase2` đã hoàn thành 100%)*
+- **Mục tiêu hiện tại:** Bắt đầu **Sub-Phase 2 (Milestones P2.M03 – P2.M05)** — Linux Core, X11 & Wayland Backends (XDG, Unix Socket IPC, Clipboard, Notifications, `XShm`/`XRandR`/`XGrabKey`, D-Bus Portal).
 
 ---
 
@@ -11,7 +11,7 @@
 | Sub-Phase | Milestones | Mục tiêu trọng tâm | Trạng thái | Hoàn thành | File Checklist Chi tiết |
 | :--- | :---: | :--- | :---: | :---: | :--- |
 | **Chuẩn bị: Investigation & Design** | — | Phân tích phần chung/riêng, kiến trúc X11/Wayland, 7 cụm thiết kế (20 file) | **DONE** | **20 / 20 (100%)** | [2.Design/Phase2](file:///home/lmo1720/LMO-LAB/FShot/docs/2.Design/Phase2) |
-| **Sub-Phase 1: Cross-Platform Foundation & UI** | `P2.M01` – `P2.M02` | Tách `Abstractions` & `Common`, Adapter Win32, Multi-target `FShot.UI`, `dotnet test` xanh trên Linux | **PENDING** | 0 / 9 (0%) | [03_10_SubPhase1_Abstraction_And_UI_Progress.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_10_SubPhase1_Abstraction_And_UI_Progress.md) |
+| **Sub-Phase 1: Cross-Platform Foundation & UI** | `P2.M01` – `P2.M02` | Tách `Abstractions` & `Common`, Adapter Win32, Multi-target `FShot.UI`, `dotnet test` xanh trên Linux | **DONE** | 9 / 9 (100%) | [03_10_SubPhase1_Abstraction_And_UI_Progress.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_10_SubPhase1_Abstraction_And_UI_Progress.md) |
 | **Sub-Phase 2: Linux Core, X11 & Wayland Backends** | `P2.M03` – `P2.M05` | XDG, Unix Socket IPC, Clipboard, Notifications, X11 (`XShm`/`XRandR`/`XGrabKey`), Wayland (`Tmds.DBus.Protocol` Portal & Multi-Window) | **PENDING** | 0 / 14 (0%) | [03_20_SubPhase2_Linux_Backends_Progress.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_20_SubPhase2_Linux_Backends_Progress.md) |
 | **Sub-Phase 3: Packaging, CI/CD & Flathub Store** | `P2.M06` | `.desktop`, AppStream MetaInfo, AppImage, `.deb`, CI `Xvfb`, Flatpak Sandbox & phát hành lên Flathub | **PENDING** | 0 / 7 (0%) | [03_30_SubPhase3_Linux_Packaging_And_Store_Progress.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_30_SubPhase3_Linux_Packaging_And_Store_Progress.md) |
 
