@@ -1,6 +1,6 @@
 # Phân tích Phần chung & Phần riêng (Cross-Platform Abstraction)
 
-> Tài liệu này phân tích ranh giới giữa phần dùng chung (cross-platform) và phần đặc thù hệ điều hành (platform-specific) trong F-Shot, làm nền tảng tách `FShot.Platform.Abstractions` để hỗ trợ **Windows (Phase 1)**, **Linux (Phase 2)** và **macOS (Phase 3)**.  
+> Tài liệu này phân tích ranh giới giữa phần dùng chung (cross-platform) và phần đặc thù hệ điều hành (platform-specific) trong F-Shot, làm nền tảng tách `FShot.Platform.Abstractions` để hỗ trợ **Windows (Phase 1)**, **Linux (Phase 2)** và **macOS (Phase 3)**.
 > Chỉ chứa **phân tích kiến trúc, ranh giới module và phương án tổ chức** — không chứa code implementation mẫu.
 
 ---
@@ -9,12 +9,12 @@
 
 Qua rà soát cấu trúc solution `FShot.sln`, mức độ sẵn sàng cross-platform hiện tại như sau:
 
-| Project / Thành phần | Target hiện tại | Tình trạng | Ghi chú |
-| :--- | :--- | :--- | :--- |
-| `FShot.Core` | `net8.0` | **100% Cross-platform** | Pure F# (Geometry, Domain, Selection, Annotation, History, OverlayState). Không phụ thuộc OS. |
-| `FShot.Rendering.Skia` | `net8.0` | **100% Cross-platform** | Dùng `SkiaSharp` 4.152.0 — hỗ trợ sẵn Windows, Linux, macOS. |
-| `FShot.UI` | `net8.0-windows10.0.19041.0` | **90% Cross-platform** | Dùng Avalonia 12.1.2 (`Avalonia.Desktop`, `Avalonia.Skia`), `Argu`, `SkiaSharp`. Tuy nhiên đang bị khóa TFM Windows và `open FShot.Platform.Win32.*` trực tiếp ở ~9 file. |
-| `FShot.Platform.Win32` | `net8.0-windows10.0.19041.0` | **Đặc thù Windows** | Chứa Win32 P/Invoke, Direct3D11/DXGI, WGC, UWP Notifications, Registry/MSIX, nhưng cũng đang chứa một số logic thực chất dùng chung được. |
+| Project / Thành phần   | Target hiện tại              | Tình trạng              | Ghi chú                                                                                                                                                                   |
+| :--------------------- | :--------------------------- | :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `FShot.Core`           | `net8.0`                     | **100% Cross-platform** | Pure F# (Geometry, Domain, Selection, Annotation, History, OverlayState). Không phụ thuộc OS.                                                                             |
+| `FShot.Rendering.Skia` | `net8.0`                     | **100% Cross-platform** | Dùng `SkiaSharp` 4.152.0 — hỗ trợ sẵn Windows, Linux, macOS.                                                                                                              |
+| `FShot.UI`             | `net8.0-windows10.0.19041.0` | **90% Cross-platform**  | Dùng Avalonia 12.1.2 (`Avalonia.Desktop`, `Avalonia.Skia`), `Argu`, `SkiaSharp`. Tuy nhiên đang bị khóa TFM Windows và `open FShot.Platform.Win32.*` trực tiếp ở ~9 file. |
+| `FShot.Platform.Win32` | `net8.0-windows10.0.19041.0` | **Đặc thù Windows**     | Chứa Win32 P/Invoke, Direct3D11/DXGI, WGC, UWP Notifications, Registry/MSIX, nhưng cũng đang chứa một số logic thực chất dùng chung được.                                 |
 
 ### Các điểm đang coupling trực tiếp vào Windows trong `FShot.UI`
 
@@ -34,34 +34,36 @@ Qua rà soát cấu trúc solution `FShot.sln`, mức độ sẵn sàng cross-pl
 Để tránh trùng lặp code khi mở rộng sang Linux và macOS, toàn bộ logic ngoài `Core` và `Rendering.Skia` được chia thành **3 nhóm**:
 
 ### Nhóm A: Phần dùng chung hoàn toàn (giữ trong `FShot.Core`, `FShot.Rendering.Skia`, `FShot.UI`)
+
 - Toàn bộ domain state machine, geometry, annotation, undo/redo, export model.
 - Toàn bộ Skia renderer (`ScreenshotRenderer`, `DimmingRenderer`, `SelectionRenderer`, `AnnotationRenderer`, `ToolbarRenderer`, `MagnifierRenderer`, `SceneComposer`).
 - Toàn bộ giao diện Avalonia XAML (`LauncherWindow`, `SettingsWindow`, `AboutWindow`, `FileNameEditor`, `ColorSelector`, `PinWindow`, `NotificationWindow`), ViewModels, `CaptureCanvas`, `Localization` (`vi.json`, `en.json`, `ja.json`), `CliArguments` (`Argu`).
 
 ### Nhóm B: Phần dùng chung đang nằm nhầm trong `FShot.Platform.Win32` (cần chuyển về `FShot.Platform.Common` hoặc `FShot.Core`)
+
 Các module này thực chất không phụ thuộc Win32 API (hoặc chỉ khác nhau ở đường dẫn/biểu diễn nhẹ):
 
-| Module hiện tại | Lý do có thể dùng chung | Phần nhỏ cần tham số hóa theo OS |
-| :--- | :--- | :--- |
-| `ConfigStore` | Đọc/ghi JSON config thuần .NET (`System.Text.Json`). | Thư mục gốc config (`%APPDATA%\FShot` trên Windows, `$XDG_CONFIG_HOME/FShot` trên Linux, `~/Library/Application Support/FShot` trên macOS). |
-| `FlameshotIniParser` & `FlameshotConfigMigrator` | Parse file `.ini` của Flameshot thuần logic. | Đường dẫn tìm file `flameshot.ini` mặc định theo từng OS. |
-| `TrayIcon` | Dùng `Avalonia.Controls.TrayIcon` + `TrayIconBitmap` (Skia). Avalonia đã tự ánh xạ sang Win32 Shell_NotifyIcon, Linux StatusNotifierItem và macOS NSStatusBar. | Chỉ cần inject `IScreenEnumerator` và callback dispatch `TrayCommand`. |
-| `SaveDialog` | Avalonia `TopLevel.StorageProvider.SaveFilePickerAsync` hỗ trợ native file dialog trên cả Windows, Linux (GTK/Portal) và macOS (`NSSavePanel`). | Không cần code riêng từng OS nếu dùng `StorageProvider`. |
-| `NotificationWindow` | Cửa sổ thông báo tự vẽ bằng Avalonia trong `FShot.UI`. | Có thể dùng làm fallback chung cho mọi OS nếu native toast không khả dụng. |
+| Module hiện tại                                  | Lý do có thể dùng chung                                                                                                                                        | Phần nhỏ cần tham số hóa theo OS                                                                                                            |
+| :----------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ConfigStore`                                    | Đọc/ghi JSON config thuần .NET (`System.Text.Json`).                                                                                                           | Thư mục gốc config (`%APPDATA%\FShot` trên Windows, `$XDG_CONFIG_HOME/FShot` trên Linux, `~/Library/Application Support/FShot` trên macOS). |
+| `FlameshotIniParser` & `FlameshotConfigMigrator` | Parse file `.ini` của Flameshot thuần logic.                                                                                                                   | Đường dẫn tìm file `flameshot.ini` mặc định theo từng OS.                                                                                   |
+| `TrayIcon`                                       | Dùng `Avalonia.Controls.TrayIcon` + `TrayIconBitmap` (Skia). Avalonia đã tự ánh xạ sang Win32 Shell_NotifyIcon, Linux StatusNotifierItem và macOS NSStatusBar. | Chỉ cần inject `IScreenEnumerator` và callback dispatch `TrayCommand`.                                                                      |
+| `SaveDialog`                                     | Avalonia `TopLevel.StorageProvider.SaveFilePickerAsync` hỗ trợ native file dialog trên cả Windows, Linux (GTK/Portal) và macOS (`NSSavePanel`).                | Không cần code riêng từng OS nếu dùng `StorageProvider`.                                                                                    |
+| `NotificationWindow`                             | Cửa sổ thông báo tự vẽ bằng Avalonia trong `FShot.UI`.                                                                                                         | Có thể dùng làm fallback chung cho mọi OS nếu native toast không khả dụng.                                                                  |
 
 ### Nhóm C: Phần đặc thù theo OS (cần tách thành `FShot.Platform.Abstractions` + triển khai riêng)
 
-| Capability (Interface) | Vai trò | Windows (`Win32`) | Linux (`Linux`) | macOS (`MacOS` - Phase 3) |
-| :--- | :--- | :--- | :--- | :--- |
-| **`ICaptureService`** | Chụp toàn màn hình / 1 màn hình thành bitmap. | WGC (`Windows.Graphics.Capture`) + Direct3D11 / DXGI. | X11 (`XGetImage`/`XShm`) & Wayland (`xdg-desktop-portal`). | `ScreenCaptureKit` (`SCShareableContent` / `CGDisplayCreateImage`). |
-| **`IScreenEnumerator`** | Lấy danh sách màn hình, tọa độ logic/vật lý, DPI scale. | Win32 `EnumDisplayMonitors` / DXGI. | `libXrandr` (X11) / Avalonia `Screens` (Wayland). | `NSScreen` / `CGGetActiveDisplayList` / Avalonia `Screens`. |
-| **`IClipboardService`** | Đọc/ghi ảnh (PNG/DIB) và text vào clipboard hệ thống. | `user32.dll` / `ole32.dll` (`OpenClipboard`, `SetClipboardData`). | Avalonia `Clipboard`, fallback `wl-copy` (Wayland) / `xclip` (X11). | `NSPasteboard` / Avalonia `Clipboard`. |
-| **`IGlobalHotkeyService`** | Đăng ký/hủy phím tắt toàn cục (ví dụ `PrtSc`). | `RegisterHotKey` / `WM_HOTKEY`. | `XGrabKey` (X11) / Portal `GlobalShortcuts` + CLI/D-Bus (Wayland). | `CGEventTap` / Carbon `RegisterEventHotKey` (cần quyền Accessibility). |
-| **`ISingleInstanceService`** | Đảm bảo 1 daemon duy nhất & truyền lệnh CLI sang daemon. | Named Mutex + Named Pipe. | Unix Domain Socket (`$XDG_RUNTIME_DIR/fshot.sock`). | Unix Domain Socket / `NSRunningApplication` + DistributedNotification. |
-| **`INotificationService`** | Hiển thị thông báo desktop sau khi chụp/copy. | `Microsoft.Toolkit.Uwp.Notifications` (Toast). | D-Bus `org.freedesktop.Notifications` / `NotificationWindow`. | `UNUserNotificationCenter` / `NotificationWindow`. |
-| **`IStartupService`** | Bật/tắt tự khởi động cùng hệ điều hành. | Registry `HKCU\...\Run` hoặc MSIX `StartupTask`. | XDG Autostart (`~/.config/autostart/fshot.desktop`). | `SMAppService` / LaunchAgent `~/Library/LaunchAgents/*.plist`. |
-| **`IPlatformPaths`** | Cung cấp thư mục config, cache, log, ảnh mặc định. | `%APPDATA%`, `%LOCALAPPDATA%`, `MyPictures`. | XDG (`~/.config`, `~/.cache`, `XDG_PICTURES_DIR`). | `~/Library/Application Support`, `~/Library/Logs`, `~/Pictures`. |
-| **`IPackageInfo` (tùy chọn)** | Nhận biết chạy từ store/sandbox hay bản portable, lấy version. | MSIX `GetCurrentPackageFullName`. | Flatpak (`/.flatpak-info`) / AppImage (`$APPIMAGE`) / Native. | App Sandbox / `.app` bundle (`NSBundle`). |
+| Capability (Interface)        | Vai trò                                                        | Windows (`Win32`)                                                 | Linux (`Linux`)                                                     | macOS (`MacOS` - Phase 3)                                              |
+| :---------------------------- | :------------------------------------------------------------- | :---------------------------------------------------------------- | :------------------------------------------------------------------ | :--------------------------------------------------------------------- |
+| **`ICaptureService`**         | Chụp toàn màn hình / 1 màn hình thành bitmap.                  | WGC (`Windows.Graphics.Capture`) + Direct3D11 / DXGI.             | X11 (`XGetImage`/`XShm`) & Wayland (`xdg-desktop-portal`).          | `ScreenCaptureKit` (`SCShareableContent` / `CGDisplayCreateImage`).    |
+| **`IScreenEnumerator`**       | Lấy danh sách màn hình, tọa độ logic/vật lý, DPI scale.        | Win32 `EnumDisplayMonitors` / DXGI.                               | `libXrandr` (X11) / Avalonia `Screens` (Wayland).                   | `NSScreen` / `CGGetActiveDisplayList` / Avalonia `Screens`.            |
+| **`IClipboardService`**       | Đọc/ghi ảnh (PNG/DIB) và text vào clipboard hệ thống.          | `user32.dll` / `ole32.dll` (`OpenClipboard`, `SetClipboardData`). | Avalonia `Clipboard`, fallback `wl-copy` (Wayland) / `xclip` (X11). | `NSPasteboard` / Avalonia `Clipboard`.                                 |
+| **`IGlobalHotkeyService`**    | Đăng ký/hủy phím tắt toàn cục (ví dụ `PrtSc`).                 | `RegisterHotKey` / `WM_HOTKEY`.                                   | `XGrabKey` (X11) / Portal `GlobalShortcuts` + CLI/D-Bus (Wayland).  | `CGEventTap` / Carbon `RegisterEventHotKey` (cần quyền Accessibility). |
+| **`ISingleInstanceService`**  | Đảm bảo 1 daemon duy nhất & truyền lệnh CLI sang daemon.       | Named Mutex + Named Pipe.                                         | Unix Domain Socket (`$XDG_RUNTIME_DIR/fshot.sock`).                 | Unix Domain Socket / `NSRunningApplication` + DistributedNotification. |
+| **`INotificationService`**    | Hiển thị thông báo desktop sau khi chụp/copy.                  | `Microsoft.Toolkit.Uwp.Notifications` (Toast).                    | D-Bus `org.freedesktop.Notifications` / `NotificationWindow`.       | `UNUserNotificationCenter` / `NotificationWindow`.                     |
+| **`IStartupService`**         | Bật/tắt tự khởi động cùng hệ điều hành.                        | Registry `HKCU\...\Run` hoặc MSIX `StartupTask`.                  | XDG Autostart (`~/.config/autostart/fshot.desktop`).                | `SMAppService` / LaunchAgent `~/Library/LaunchAgents/*.plist`.         |
+| **`IPlatformPaths`**          | Cung cấp thư mục config, cache, log, ảnh mặc định.             | `%APPDATA%`, `%LOCALAPPDATA%`, `MyPictures`.                      | XDG (`~/.config`, `~/.cache`, `XDG_PICTURES_DIR`).                  | `~/Library/Application Support`, `~/Library/Logs`, `~/Pictures`.       |
+| **`IPackageInfo` (tùy chọn)** | Nhận biết chạy từ store/sandbox hay bản portable, lấy version. | MSIX `GetCurrentPackageFullName`.                                 | Flatpak (`/.flatpak-info`) / AppImage (`$APPIMAGE`) / Native.       | App Sandbox / `.app` bundle (`NSBundle`).                              |
 
 ---
 
