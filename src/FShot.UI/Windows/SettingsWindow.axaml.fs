@@ -10,7 +10,8 @@ open Avalonia.Markup.Xaml
 open Avalonia.Media
 open Avalonia.Platform.Storage
 open FShot.Core.Domain
-open FShot.Platform.Win32.Config
+open FShot.Platform.Common.Config
+open FShot.Platform.Common.Hotkeys
 open FShot.UI
 open FShot.UI.Logging
 open FShot.UI.Localization
@@ -255,7 +256,8 @@ type SettingsWindow() as this =
         | Some key ->
             let mods =
                 [
-                    if (e.KeyModifiers &&& KeyModifiers.Meta) <> KeyModifiers.None then yield "Win"
+                    if (e.KeyModifiers &&& KeyModifiers.Meta) <> KeyModifiers.None then
+                        yield (HotkeyParser.metaLabel (PlatformRuntime.current().Capabilities.Os))
                     if (e.KeyModifiers &&& KeyModifiers.Control) <> KeyModifiers.None then yield "Ctrl"
                     if (e.KeyModifiers &&& KeyModifiers.Alt) <> KeyModifiers.None then yield "Alt"
                     if (e.KeyModifiers &&& KeyModifiers.Shift) <> KeyModifiers.None then yield "Shift"

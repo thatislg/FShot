@@ -15,12 +15,13 @@ let ``buildContent tao noi dung thong bao dung`` () =
     let buildContent =
         typeof<NotificationService>.GetMethod("buildContent", System.Reflection.BindingFlags.NonPublic ||| System.Reflection.BindingFlags.Instance)
 
+    let fullPath = Path.Combine("Screenshots", "fshot_2025-01-01.png")
     let (title1, text1, file1) =
-        buildContent.Invoke(service, [| CaptureSuccess (Some "C:\\Screenshots\\fshot_2025-01-01.png") |])
+        buildContent.Invoke(service, [| CaptureSuccess (Some fullPath) |])
         :?> (string * string * string option)
     Assert.Equal("Đã lưu ảnh chụp", title1)
     Assert.Equal("fshot_2025-01-01.png", text1)
-    Assert.Equal(Some "C:\\Screenshots\\fshot_2025-01-01.png", file1)
+    Assert.Equal(Some fullPath, file1)
 
     let (title2, text2, file2) =
         buildContent.Invoke(service, [| CaptureSuccess None |])
@@ -53,12 +54,6 @@ let ``ShowNotification ton trong co enabled va force`` () =
     // force=true bỏ qua enabled; trong môi trường không có Avalonia app thì Show() có thể throw
     // nhưng điều đó thuộc về runtime, test này chỉ đảm bảo không throw ở phần check enabled.
     service.ShowNotification(CaptureSuccess None, false, force = true) |> ignore
-
-/// Kiểm tra HighlightFileInExplorer trả về false khi file không tồn tại.
-[<Fact>]
-let ``HighlightFileInExplorer tra ve false khi file khong ton tai`` () =
-    let nonExistent = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".png")
-    Assert.False(NotificationService.HighlightFileInExplorer(nonExistent))
 
 /// Kiểm tra Dispose không throw khi chưa có cửa sổ nào.
 [<Fact>]

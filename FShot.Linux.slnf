@@ -1,0 +1,16 @@
+{
+  "solution": {
+    "path": "FShot.sln",
+    "projects": [
+      "src\\FShot.Core\\FShot.Core.fsproj",
+      "src\\FShot.Rendering.Skia\\FShot.Rendering.Skia.fsproj",
+      "src\\FShot.Platform.Abstractions\\FShot.Platform.Abstractions.fsproj",
+      "src\\FShot.Platform.Common\\FShot.Platform.Common.fsproj",
+      "src\\FShot.Platform.Linux\\FShot.Platform.Linux.fsproj",
+      "src\\FShot.UI\\FShot.UI.fsproj",
+      "tests\\FShot.Core.Tests\\FShot.Core.Tests.fsproj",
+      "tests\\FShot.Rendering.Skia.Tests\\FShot.Rendering.Skia.Tests.fsproj",
+      "tests\\FShot.UI.Tests\\FShot.UI.Tests.fsproj"
+    ]
+  }
+}

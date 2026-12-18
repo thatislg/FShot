@@ -56,8 +56,8 @@
       "savePathFixedOff": "保存時に保存先を確認",
       "format": "既定の保存形式",
       "jpegQuality": "JPG の画質",
-      "startupOn": "Windows 起動時に開始",
-      "startupOff": "Windows 起動時に開始しない",
+      "startupOn": "システム起動時に開始",
+      "startupOff": "システム起動時に開始しない",
       "trayOn": "タスクトレイにアイコンを表示",
       "trayOff": "タスクトレイのアイコンを隠す",
       "notifySuccessOn": "撮影・保存の成功時に通知",
@@ -117,7 +117,7 @@
   "about": {
     "title": "情報とショートカット",
     "version": "バージョン {0}",
-    "tagline": "Windows 向けのかわいいスクリーンショットツール。",
+    "tagline": "かわいいスクリーンショットツール。",
     "shortcutsHeader": "主なショートカット:",
     "shortcut": {
       "confirm": "Enter / 左クリック\n· 選択範囲を確定 / 画像を出力",
@@ -222,7 +222,7 @@
       "path": "画像の保存先ファイルパス。",
       "clipboard": "ファイルに保存せずクリップボードにコピーします。",
       "importFlameshot": "flameshot.ini から設定をインポートします（パスは省略可）。",
-      "openDir": "スクリーンショットの保存フォルダーをエクスプローラーで開きます（FR-SYS-007）。",
+      "openDir": "スクリーンショットの保存フォルダーをファイルマネージャーで開きます（FR-SYS-007）。",
       "export": "現在の設定を JSON ファイルにエクスポートします（FR-SYS-013）。",
       "import": "JSON ファイルから設定をインポートします（FR-SYS-013）。",
       "reset": "設定を既定値に戻します（FR-SYS-014）。"

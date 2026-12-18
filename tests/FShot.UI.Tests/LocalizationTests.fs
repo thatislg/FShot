@@ -3,7 +3,7 @@ module FShot.UI.Tests.LocalizationTests
 open System
 open System.IO
 open System.Text.RegularExpressions
-open FShot.Platform.Win32.Config
+open FShot.Platform.Common.Config
 open FShot.UI
 open FShot.UI.Localization
 open Xunit

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <RuntimeIdentifiers>win-x64;win-arm64;win-x86;linux-x64;linux-arm64</RuntimeIdentifiers>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Config\FlameshotIniParser.fs" />
+    <Compile Include="Config\FlameshotConfigMigrator.fs" />
+    <Compile Include="Config\ConfigStore.fs" />
+    <Compile Include="Capture\BitmapAdapter.fs" />
+    <Compile Include="Capture\StubCaptureService.fs" />
+    <Compile Include="Hotkeys\HotkeyParser.fs" />
+    <Compile Include="Tray\TrayIcon.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FShot.Core\FShot.Core.fsproj" />
+    <ProjectReference Include="..\FShot.Platform.Abstractions\FShot.Platform.Abstractions.fsproj" />
+    <ProjectReference Include="..\FShot.Rendering.Skia\FShot.Rendering.Skia.fsproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.2" />
+  </ItemGroup>
+
+</Project>

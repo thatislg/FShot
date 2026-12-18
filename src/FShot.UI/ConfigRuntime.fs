@@ -1,7 +1,7 @@
 namespace FShot.UI
 
 open FShot.Core.Domain
-open FShot.Platform.Win32.Config
+open FShot.Platform.Common.Config
 open FShot.UI.Localization
 
 /// Cầu nối cho các cửa sổ biên dịch trước `App` (như SettingsWindow) có thể yêu cầu

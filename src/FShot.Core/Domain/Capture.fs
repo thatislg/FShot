@@ -125,6 +125,9 @@ type CaptureError =
     | ScreenNotFound of index: int
     | CaptureApiNotAvailable
     | SurfaceIsEmpty
+    /// Người dùng bấm hủy/từ chối trên hộp thoại quyền của hệ điều hành
+    /// (đặc biệt quan trọng trên Linux Wayland Portal khi nhấn Cancel/Deny).
+    | UserCancelled
     | Unknown of message: string
 
 /// Interface cho dịch vụ chụp màn hình.

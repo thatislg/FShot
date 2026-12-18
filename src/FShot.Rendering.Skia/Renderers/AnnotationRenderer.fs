@@ -12,6 +12,29 @@ open SkiaSharp
 /// Marker, Text, Pixelate còn lại cho P1.17–P1.19.
 module AnnotationRenderer =
 
+    /// Kiểm tra ký tự thuộc phạm vi CJK (Nhật/Trung/Hàn).
+    let private isCjk (c: char) =
+        let code = int c
+        (code >= 0x2E80 && code <= 0x9FFF)
+        || (code >= 0x3000 && code <= 0x30FF) // Hiragana/Katakana
+        || (code >= 0xF900 && code <= 0xFAFF) // CJK Compatibility Ideographs
+        || (code >= 0xFF00 && code <= 0xFFEF) // Fullwidth forms
+
+    /// Tạo SKFont với fallback CJK: nếu text chứa ký tự CJK, dùng SKFontManager.MatchCharacter
+    /// để tìm font hỗ trợ (Noto Sans CJK / DejaVu) thay vì hiển thị ô vuông □ trên Linux.
+    let private createFont (fontName: string option) (text: string) (fontSize: float32) : SKFont =
+        let baseTypeface =
+            match fontName with
+            | Some name -> SKTypeface.FromFamilyName(name)
+            | None -> SKTypeface.Default
+        let typeface =
+            match text |> Seq.tryFind isCjk with
+            | Some c ->
+                let t = SKFontManager.Default.MatchCharacter(c)
+                if isNull t then baseTypeface else t
+            | None -> baseTypeface
+        new SKFont(typeface, fontSize)
+
     /// Vẽ một Annotation lên canvas tại tọa độ vật lý.
     /// Hiện tại triển khai đầy đủ cho Pencil; các tool khác được bỏ qua
     /// và sẽ bổ sung trong các task P1.13–P1.19 tiếp theo.
@@ -154,10 +177,7 @@ module AnnotationRenderer =
             let text = content.Trim()
             let fontSize = float32 annotation.Style.FontSize * float32 scale.Value
             if fontSize > 0.0f then
-                let font =
-                    match annotation.Style.FontName with
-                    | Some name -> new SKFont(SKTypeface.FromFamilyName(name), fontSize)
-                    | None -> new SKFont(SKTypeface.Default, fontSize)
+                use font = createFont annotation.Style.FontName text fontSize
 
                 use paint = new SKPaint()
                 paint.IsAntialias <- true

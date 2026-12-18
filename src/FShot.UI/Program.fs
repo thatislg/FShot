@@ -10,19 +10,25 @@ open Avalonia.Controls.ApplicationLifetimes
 open Avalonia.Threading
 open FShot.Core.Domain
 open FShot.Core.Geometry
+#if WINDOWS
+open FShot.Platform.Win32
 open FShot.Platform.Win32.Capture
-open FShot.Platform.Win32.Clipboard
-open FShot.Platform.Win32.Config
-open FShot.Platform.Win32.Lifecycle
-open FShot.Platform.Win32.Screen
+#else
+open FShot.Platform.Linux
+#endif
+open FShot.Platform.Common.Config
+open FShot.Platform.Abstractions.Platform
+open FShot.Platform.Abstractions.Lifecycle
 open FShot.Rendering.Skia.Renderers
 open FShot.UI.Cli
 open FShot.UI.Logging
 open FShot.UI.Localization
+open FShot.UI.Services
 open SkiaSharp
 
 module Program =
 
+#if WINDOWS
     /// P/Invoke để gắn console của tiến trình cha (PowerShell/CMD) cho ứng dụng GUI SubSystem.
     module private NativeConsole =
         [<DllImport("kernel32.dll", SetLastError = true)>]
@@ -52,6 +58,7 @@ module Program =
                 false
         with _ ->
             false
+#endif
 
     [<CompiledName "BuildAvaloniaApp">]
     let buildAvaloniaApp() =
@@ -103,7 +110,7 @@ module Program =
                 if request.DelayMs > 0 then
                     do! Async.Sleep request.DelayMs
 
-                let captureService = CompositeCaptureService() :> ICaptureService
+                let captureService = App.Platform.Capture
                 let! captureResultOpt =
                     async {
                         let! res =
@@ -115,7 +122,7 @@ module Program =
                         | Ok r -> return Ok r
                         | Error err ->
                             FShotLog.write (sprintf "WindowsCaptureService failed (%A), falling back to StubCaptureService" err)
-                            let stubService = StubCaptureService() :> ICaptureService
+                            let stubService = new FShot.Platform.Common.Capture.StubCaptureService(App.Platform.Screens) :> ICaptureService
                             return! stubService.CaptureVirtualScreenAsync()
                     }
 
@@ -160,13 +167,8 @@ module Program =
                         | OutputTarget.Clipboard ->
                             use data = exportBitmap.Encode(SKEncodedImageFormat.Png, 100)
                             let pngBytes = data.ToArray()
-                            let pixelBytes = Array.zeroCreate<byte> (exportBitmap.Width * exportBitmap.Height * 4)
-                            let ptr = exportBitmap.GetPixels()
-                            if ptr <> IntPtr.Zero then
-                                Runtime.InteropServices.Marshal.Copy(ptr, pixelBytes, 0, pixelBytes.Length)
-                            let ok = ClipboardService.copyImageToClipboard exportBitmap.Width exportBitmap.Height pngBytes pixelBytes
-                            ClipboardService.playNotificationSound()
-                            FShotLog.write (sprintf "Headless clipboard copy result: %b" ok)
+                            let copyResult = App.Platform.Clipboard.SetImagePngAsync(pngBytes, None) |> Async.RunSynchronously
+                            FShotLog.write (sprintf "Headless clipboard copy result: %A" copyResult)
                             printfn "Copied to clipboard"
                             0
 
@@ -218,9 +220,7 @@ module Program =
             | Some path ->
                 try
                     if not (Directory.Exists path) then Directory.CreateDirectory(path) |> ignore
-                    let psi = ProcessStartInfo("explorer.exe", path)
-                    psi.UseShellExecute <- true
-                    Process.Start(psi) |> ignore
+                    App.Platform.FileExplorer.OpenFolder(path) |> ignore
                     printfn "%s" (Localizer.format "cli.msg.openedSaveDir" [ box path ])
                     0
                 with ex ->
@@ -264,7 +264,17 @@ module Program =
             | other -> FShotLog.write (sprintf "[Program] Unhandled non-exception: %A" other))
 
         // Gắn console cha để in --help/--version/--raw/--print-geometry ra PowerShell/CMD (FR-WIN-004).
+#if WINDOWS
         tryAttachConsole() |> ignore
+#endif
+
+        // Composition Root: khởi tạo bộ dịch vụ nền tảng duy nhất (PL1.08).
+#if WINDOWS
+        App.Platform <- Win32PlatformServices.create(new AvaloniaNotificationService())
+#else
+        App.Platform <- LinuxBootstrapStub.create(new AvaloniaNotificationService())
+#endif
+        FShotLog.initialize(App.Platform.Paths.LogDir)
 
         let appConfig = ConfigStore.loadConfig()
         // Ngôn ngữ cho --help và thông báo dòng lệnh (11_13, Q3) — đặt trước khi phân tích tham số.
@@ -284,6 +294,7 @@ module Program =
         let request = CliParser.parse argv
 
         // Ép backend chụp qua cờ CLI (FR-WIN-001, P2.09): --force-gdi hoặc --backend gdi/wgc.
+#if WINDOWS
         let forceGdi =
             argv |> Array.exists (fun a -> a.Equals("--force-gdi", StringComparison.OrdinalIgnoreCase))
         if forceGdi then
@@ -295,6 +306,7 @@ module Program =
                 if v = "gdi" then CompositeCaptureService.ForceGdi <- true
                 elif v = "wgc" || v = "auto" then CompositeCaptureService.ForceGdi <- false
             | _ -> ()
+#endif
 
         // Nhập cấu hình Flameshot (headless) — FR-WIN-006, FR-SYS-013.
         match request.ImportFlameshotPath with
@@ -316,12 +328,17 @@ module Program =
         | None -> ()
 
         use cts = new CancellationTokenSource()
-        let instanceResult = SingleInstance.enforce argv request.AllowMultiple cts.Token App.HandleIpcCommand
+        let instanceResult =
+            App.Platform.SingleInstance.Enforce(
+                argv,
+                request.AllowMultiple,
+                cts.Token,
+                fun msg -> App.HandleIpcCommand msg.Arguments)
 
         match instanceResult with
-        | SingleInstanceCheckResult.FirstInstance mutex ->
+        | SingleInstanceResult.FirstInstance lease ->
                 FShotLog.write "[Program] First instance: continuing"
-                App.SingleInstanceMutex <- mutex
+                App.SingleInstanceLease <- lease
                 App.IpcCancellation <- cts
 
                 let exitCode =
@@ -333,10 +350,10 @@ module Program =
                         runHeadlessCaptureAsync request |> Async.RunSynchronously
                 try cts.Cancel() with _ -> ()
                 exitCode
-        | SingleInstanceCheckResult.SecondaryInstance ->
+        | SingleInstanceResult.SecondaryInstanceForwarded ->
             FShotLog.write "[Program] Secondary instance: command forwarded; exiting"
             0
-        | SingleInstanceCheckResult.MultipleAllowed ->
+        | SingleInstanceResult.MultipleAllowed ->
             FShotLog.write "[Program] Multiple instances allowed"
             let exitCode =
                 if request.RunAsDaemon then

@@ -13,14 +13,11 @@ open Avalonia.Threading
 
 open FShot.Core.Domain
 open FShot.Core.Geometry
-open FShot.Platform.Win32.Capture
-open FShot.Platform.Win32.Clipboard
-open FShot.Platform.Win32.Config
-open FShot.Platform.Win32.Hotkeys
-open FShot.Platform.Win32.Lifecycle
-open FShot.Platform.Win32.Screen
-open FShot.Platform.Win32.Startup
-open FShot.Platform.Win32.Tray
+open FShot.Platform.Common.Config
+open FShot.Platform.Common.Hotkeys
+open FShot.Platform.Common.Tray
+open FShot.Platform.Abstractions.Platform
+open FShot.Platform.Abstractions.Hotkeys
 open FShot.Rendering.Skia.Renderers
 open FShot.UI.Cli
 open FShot.UI.SkiaCanvas
@@ -62,11 +59,17 @@ type App() =
         and set(value) = App._configSnapshot <- value
 
     [<DefaultValue>]
-    static val mutable private _singleInstanceMutex: Mutex
+    static val mutable private _singleInstanceLease: IDisposable
 
-    static member SingleInstanceMutex
-        with get() = App._singleInstanceMutex
-        and set(value) = App._singleInstanceMutex <- value
+    static member SingleInstanceLease
+        with get() = App._singleInstanceLease
+        and set(value) = App._singleInstanceLease <- value
+
+    /// Bộ dịch vụ nền tảng đang dùng (Win32 / Linux), do Composition Root (Program.fs) gắn khi khởi động.
+    /// Ủy quyền sang PlatformRuntime để các Window biên dịch trước App truy cập được (không forward-ref).
+    static member Platform
+        with get() = PlatformRuntime.current()
+        and set(value) = PlatformRuntime.initialize value
 
     [<DefaultValue>]
     static val mutable private _ipcCancellation: CancellationTokenSource
@@ -87,7 +90,6 @@ type App() =
     let mutable trayService: TrayIconService option = None
     let mutable desktopLifetime: IClassicDesktopStyleApplicationLifetime option = None
     let mutable notificationService: NotificationService option = None
-    let mutable hotkeyService: GlobalHotkeyService option = None
     let mutable configWatcher: FileSystemWatcher option = None
     let mutable abortSubscription: obj option = None
     let mutable exportSubscription: obj option = None
@@ -113,8 +115,7 @@ type App() =
         exportSubscription <- None
         trayService |> Option.iter (fun t -> t.Dispose())
         trayService <- None
-        hotkeyService |> Option.iter (fun h -> h.Dispose())
-        hotkeyService <- None
+        App.Platform.Hotkeys.Dispose()
         configWatcher |> Option.iter (fun w ->
             try w.Dispose() with _ -> ())
         configWatcher <- None
@@ -126,12 +127,11 @@ type App() =
             try cts.Cancel() with _ -> ()
             try cts.Dispose() with _ -> ()
             App.IpcCancellation <- null
-        match App.SingleInstanceMutex with
+        match App.SingleInstanceLease with
         | null -> ()
-        | m ->
-            try m.ReleaseMutex() with _ -> ()
-            try m.Dispose() with _ -> ()
-            App.SingleInstanceMutex <- null
+        | lease ->
+            try lease.Dispose() with _ -> ()
+            App.SingleInstanceLease <- null
 
     /// Mở cửa sổ cài đặt (Config Editor) — FR-SYS-006.
     let showSettingsWindow () =
@@ -152,9 +152,7 @@ type App() =
             try
                 // Tự động tạo thư mục nếu chưa tồn tại (FR-SYS-007).
                 if not (Directory.Exists path) then Directory.CreateDirectory(path) |> ignore
-                let psi = ProcessStartInfo("explorer.exe", path)
-                psi.UseShellExecute <- true
-                Process.Start(psi) |> ignore
+                App.Platform.FileExplorer.OpenFolder(path) |> ignore
                 FShotLog.write (sprintf "[Tray] Opened save folder: %s" path)
             with ex ->
                 FShotLog.writeEx "[Tray] Open save folder failed" ex
@@ -225,7 +223,7 @@ type App() =
     let captureScreenInteractive (screenIndex: int) =
         Dispatcher.UIThread.InvokeAsync(fun () ->
             try
-                match ScreenEnumeration.getScreens() |> List.tryFind (fun s -> s.Index = screenIndex) with
+                match App.Platform.Screens.GetScreens() |> List.tryFind (fun s -> s.Index = screenIndex) with
                 | Some screen ->
                     match desktopLifetime with
                     | Some desktop ->
@@ -245,41 +243,39 @@ type App() =
 
     /// Render và xuất captureResult (lưu file hoặc copy clipboard) kèm thông báo.
     let deliverCaptureResult (config: ConfigSnapshot) (captureResult: CaptureResult) (label: string) =
-        let selection =
-            { Selection.Empty with
-                State = Selected
-                Bounds = captureResult.VirtualBounds }
-        use exportBitmap = SceneComposer.renderExport captureResult selection []
-        let format =
-            match config.SaveOptions.Format with
-            | Png -> SKEncodedImageFormat.Png
-            | Jpg -> SKEncodedImageFormat.Jpeg
-        let quality = config.SaveOptions.NormalizedJpegQuality
+        async {
+            let selection =
+                { Selection.Empty with
+                    State = Selected
+                    Bounds = captureResult.VirtualBounds }
+            use exportBitmap = SceneComposer.renderExport captureResult selection []
+            let format =
+                match config.SaveOptions.Format with
+                | Png -> SKEncodedImageFormat.Png
+                | Jpg -> SKEncodedImageFormat.Jpeg
+            let quality = config.SaveOptions.NormalizedJpegQuality
 
-        match config.SaveOptions.Path with
-        | Some savePath ->
-            if not (Directory.Exists savePath) then
-                Directory.CreateDirectory(savePath) |> ignore
-            let fileName = config.SaveOptions.ResolveFileName(DateTime.Now)
-            let fullPath = Path.Combine(savePath, fileName)
-            use data = exportBitmap.Encode(format, quality)
-            use stream = File.Create(fullPath)
-            data.SaveTo(stream)
-            stream.Flush()
-            FShotLog.write (sprintf "[Capture] %s saved to %s" label fullPath)
-            notificationService |> Option.iter (fun n ->
-                n.ShowNotification(CaptureSuccess (Some fullPath), config.ShowDesktopNotification) |> ignore)
-        | None ->
-            use data = exportBitmap.Encode(SKEncodedImageFormat.Png, 100)
-            let pngBytes = data.ToArray()
-            let pixelBytes = Array.zeroCreate<byte> (exportBitmap.Width * exportBitmap.Height * 4)
-            let ptr = exportBitmap.GetPixels()
-            if ptr <> IntPtr.Zero then
-                Marshal.Copy(ptr, pixelBytes, 0, pixelBytes.Length)
-            let ok = ClipboardService.copyImageToClipboard exportBitmap.Width exportBitmap.Height pngBytes pixelBytes
-            FShotLog.write (sprintf "[Capture] %s copied to clipboard: %b" label ok)
-            notificationService |> Option.iter (fun n ->
-                n.ShowNotification(CopySuccess, config.ShowDesktopNotification) |> ignore)
+            match config.SaveOptions.Path with
+            | Some savePath ->
+                if not (Directory.Exists savePath) then
+                    Directory.CreateDirectory(savePath) |> ignore
+                let fileName = config.SaveOptions.ResolveFileName(DateTime.Now)
+                let fullPath = Path.Combine(savePath, fileName)
+                use data = exportBitmap.Encode(format, quality)
+                use stream = File.Create(fullPath)
+                data.SaveTo(stream)
+                stream.Flush()
+                FShotLog.write (sprintf "[Capture] %s saved to %s" label fullPath)
+                notificationService |> Option.iter (fun n ->
+                    n.ShowNotification(CaptureSuccess (Some fullPath), config.ShowDesktopNotification) |> ignore)
+            | None ->
+                use data = exportBitmap.Encode(SKEncodedImageFormat.Png, 100)
+                let pngBytes = data.ToArray()
+                let! copyResult = App.Platform.Clipboard.SetImagePngAsync(pngBytes, None)
+                FShotLog.write (sprintf "[Capture] %s copied to clipboard: %A" label copyResult)
+                notificationService |> Option.iter (fun n ->
+                    n.ShowNotification(CopySuccess, config.ShowDesktopNotification) |> ignore)
+        }
 
     /// Chụp headless một màn hình (không qua overlay) từ tray menu.
     let captureScreenHeadless (screenIndex: int) =
@@ -287,10 +283,10 @@ type App() =
             try
                 FShotLog.write (sprintf "[Tray] Starting headless capture for screen %d" screenIndex)
                 let config = ConfigStore.loadSnapshot()
-                let captureService = CompositeCaptureService() :> ICaptureService
+                let captureService = App.Platform.Capture
                 let! result = captureService.CaptureScreenAsync screenIndex
                 match result with
-                | Ok captureResult -> deliverCaptureResult config captureResult (sprintf "Screen %d" screenIndex)
+                | Ok captureResult -> do! deliverCaptureResult config captureResult (sprintf "Screen %d" screenIndex)
                 | Error err -> FShotLog.write (sprintf "[Tray] Screen %d headless capture failed: %A" screenIndex err)
             with ex ->
                 FShotLog.writeEx "[Tray] Screen capture failed" ex
@@ -302,10 +298,10 @@ type App() =
             try
                 FShotLog.write "[Hotkey] Starting headless full-screen capture"
                 let config = ConfigStore.loadSnapshot()
-                let captureService = CompositeCaptureService() :> ICaptureService
+                let captureService = App.Platform.Capture
                 let! result = captureService.CaptureVirtualScreenAsync()
                 match result with
-                | Ok captureResult -> deliverCaptureResult config captureResult "Full screen"
+                | Ok captureResult -> do! deliverCaptureResult config captureResult "Full screen"
                 | Error err -> FShotLog.write (sprintf "[Hotkey] Full-screen capture failed: %A" err)
             with ex ->
                 FShotLog.writeEx "[Hotkey] Full-screen capture failed" ex
@@ -317,10 +313,10 @@ type App() =
             try
                 FShotLog.write "[Hotkey] Starting headless cursor-screen capture"
                 let config = ConfigStore.loadSnapshot()
-                let captureService = CompositeCaptureService() :> ICaptureService
+                let captureService = App.Platform.Capture
                 let! result = captureService.CaptureCursorScreenAsync()
                 match result with
-                | Ok captureResult -> deliverCaptureResult config captureResult "Cursor screen"
+                | Ok captureResult -> do! deliverCaptureResult config captureResult "Cursor screen"
                 | Error err -> FShotLog.write (sprintf "[Hotkey] Cursor-screen capture failed: %A" err)
             with ex ->
                 FShotLog.writeEx "[Hotkey] Cursor-screen capture failed" ex
@@ -351,14 +347,15 @@ type App() =
     /// Xây dựng danh sách HotkeyBinding từ cấu hình; bỏ qua phím rỗng/tắt,
     /// cảnh báo phím nguy hiểm hoặc không hợp lệ.
     let buildHotkeyBindings (config: AppConfig) : HotkeyBinding list =
+        let osKind = App.Platform.Capabilities.Os
         config.Hotkeys
         |> List.choose (fun h ->
             if not h.Enabled || String.IsNullOrWhiteSpace h.Key then
                 None
             else
                 match HotkeyParser.parse h.Key with
-                | Ok parsed when not (HotkeyParser.isDangerous h.Key) ->
-                    Some { Action = h.Action; Modifiers = parsed.Modifiers; VirtualKey = parsed.VirtualKey }
+                | Ok parsed when not (HotkeyParser.isDangerous parsed osKind) ->
+                    Some { Action = h.Action; Parsed = parsed }
                 | Ok _ ->
                     FShotLog.write (sprintf "[Hotkey] Skipped dangerous hotkey '%s' for %A" h.Key h.Action)
                     None
@@ -370,14 +367,13 @@ type App() =
     let applyHotkeyConfig () =
         let config = ConfigStore.loadConfig()
         let bindings = buildHotkeyBindings config
-        hotkeyService |> Option.iter (fun service ->
-            service.Rebind bindings |> ignore)
+        App.Platform.Hotkeys.UpdateBindings(bindings) |> ignore
         FShotLog.write (sprintf "[Hotkey] Applied %d hotkey(s)" (List.length bindings))
 
     /// Theo dõi thay đổi của config.json để tự động cập nhật cấu hình runtime (không cần restart).
     let startConfigWatcher () =
         try
-            let dir = ConfigStore.defaultConfigDir
+            let dir = ConfigStore.defaultConfigDir ()
             let watcher = new FileSystemWatcher(dir, "config.json")
             watcher.NotifyFilter <- NotifyFilters.LastWrite ||| NotifyFilters.FileName
             watcher.EnableRaisingEvents <- true
@@ -406,14 +402,14 @@ type App() =
             // Rebind phím nóng toàn cục theo cấu hình mới.
             applyHotkeyConfig()
 
-            // Đồng bộ khởi động cùng Windows (StartupLaunch).
+            // Đồng bộ khởi động cùng hệ thống (StartupLaunch).
             let appConfig = ConfigStore.loadConfig()
 
             // Đổi ngôn ngữ giao diện ngay (11_13, Q1): chữ trong XAML, menu khay, font đổi theo.
             Localizer.applySetting appConfig.UiLanguage
-            match StartupRegistration.syncStartup appConfig.StartupLaunch with
-            | Ok () -> FShotLog.write "[Settings] Startup registration synced"
-            | Error err -> FShotLog.write (sprintf "[Settings] Startup sync warning: %s" err)
+            match App.Platform.Startup.SetEnabledAsync(appConfig.StartupLaunch) |> Async.RunSynchronously with
+            | Ok _ -> FShotLog.write "[Settings] Startup registration synced"
+            | Error err -> FShotLog.write (sprintf "[Settings] Startup sync warning: %A" err)
 
             FShotLog.write "[Settings] Runtime config applied"
             Ok ()
@@ -421,21 +417,23 @@ type App() =
             FShotLog.writeEx "[Settings] Apply runtime config failed" ex
             Error ex.Message
 
-    /// Đăng ký phím nóng toàn cục và tắt Snipping Tool chiếm phím (P2.04–P2.06).
+    /// Đăng ký phím nóng toàn cục (Snipping Tool logic nằm nội bộ trong Win32GlobalHotkeyService).
     member private this.RegisterGlobalHotkey () =
-        // Vô hiệu hóa Windows 11 tự chuyển PrintScreen sang Snipping Tool (FR-SYS-020, FR-WIN-003).
-        match SnippingTool.setPrintScreenRedirect false with
-        | Ok () -> FShotLog.write "[Hotkey] Snipping Tool PrintScreen redirect disabled"
-        | Error err -> FShotLog.write (sprintf "[Hotkey] %s" err)
-
-        let service = new GlobalHotkeyService(this.DispatchHotkeyAction)
-        hotkeyService <- Some service
-        match service.Start() with
-        | Ok () ->
+        let bindings = buildHotkeyBindings (ConfigStore.loadConfig())
+        let status = App.Platform.Hotkeys.Start(bindings, this.DispatchHotkeyAction)
+        match status with
+        | HotkeyRegistrationStatus.Registered ->
             FShotLog.write "[Hotkey] Global hotkey service started"
             applyHotkeyConfig()
             startConfigWatcher()
-        | Error err -> FShotLog.write (sprintf "[Hotkey] %s" err)
+        | HotkeyRegistrationStatus.DelegatedToDesktopPortal ->
+            FShotLog.write "[Hotkey] Global hotkey delegated to desktop portal"
+            startConfigWatcher()
+        | HotkeyRegistrationStatus.PartiallyRegistered failed ->
+            FShotLog.write (sprintf "[Hotkey] Partially registered (%d failed): %A" (List.length failed) failed)
+            startConfigWatcher()
+        | HotkeyRegistrationStatus.UnsupportedByEnvironment reason ->
+            FShotLog.write (sprintf "[Hotkey] %s" reason)
 
     /// Mở hộp thoại Trình phóng nhanh (FR-SYS-004).
     member this.ShowLauncherWindow() =
@@ -581,11 +579,11 @@ type App() =
             configSnapshot.DefaultStrokeWidth.Value
             configSnapshot.SaveOptions.Path)
 
-        // Đồng bộ khởi động cùng Windows với cấu hình (FR-CFG-006, FR-WIN-005).
+        // Đồng bộ khởi động cùng hệ thống với cấu hình (FR-CFG-006, FR-WIN-005).
         let appConfig = ConfigStore.loadConfig()
-        match StartupRegistration.syncStartup appConfig.StartupLaunch with
-        | Ok () -> FShotLog.write "[Startup] Synced startup registration"
-        | Error err -> FShotLog.write (sprintf "[Startup] %s" err)
+        match App.Platform.Startup.SetEnabledAsync(appConfig.StartupLaunch) |> Async.RunSynchronously with
+        | Ok _ -> FShotLog.write "[Startup] Synced startup registration"
+        | Error err -> FShotLog.write (sprintf "[Startup] %A" err)
 
         AppDomain.CurrentDomain.UnhandledException.AddHandler(
             new UnhandledExceptionEventHandler(fun _ e ->
@@ -669,7 +667,7 @@ type App() =
                     else
                         showCaptureOverlay desktop App.CaptureRequest None
                 else
-                    let service = TrayIconService.Create(this, this.DispatchTrayCommand desktop, App.TrayMenuTextForCurrentLanguage())
+                    let service = TrayIconService.Create(this, this.DispatchTrayCommand desktop, App.Platform.Screens, App.TrayMenuTextForCurrentLanguage())
                     trayService <- Some service
 
                     if App.IsDaemon then

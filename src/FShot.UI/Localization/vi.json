@@ -56,8 +56,8 @@
       "savePathFixedOff": "Hỏi đường dẫn khi lưu",
       "format": "Định dạng lưu mặc định",
       "jpegQuality": "Chất lượng ảnh JPG",
-      "startupOn": "Khởi động cùng Windows",
-      "startupOff": "Không khởi động cùng Windows",
+      "startupOn": "Khởi động cùng hệ thống",
+      "startupOff": "Không khởi động cùng hệ thống",
       "trayOn": "Hiển thị icon khay hệ thống",
       "trayOff": "Ẩn icon khay hệ thống",
       "notifySuccessOn": "Thông báo khi chụp/lưu thành công",
@@ -117,7 +117,7 @@
   "about": {
     "title": "Thông tin & Phím tắt",
     "version": "Phiên bản {0}",
-    "tagline": "Công cụ chụp màn hình Kawaii cho Windows.",
+    "tagline": "Công cụ chụp màn hình Kawaii.",
     "shortcutsHeader": "Phím tắt chính:",
     "shortcut": {
       "confirm": "Enter / Click chuột trái\n· Xác nhận vùng chọn / xuất ảnh",
@@ -222,7 +222,7 @@
       "path": "Đường dẫn file để lưu ảnh.",
       "clipboard": "Sao chép ảnh vào clipboard thay vì lưu file.",
       "importFlameshot": "Nhập cấu hình từ file flameshot.ini (đường dẫn tùy chọn).",
-      "openDir": "Mở thư mục lưu ảnh chụp trong Windows Explorer (FR-SYS-007).",
+      "openDir": "Mở thư mục lưu ảnh chụp trong trình quản lý file (FR-SYS-007).",
       "export": "Xuất cấu hình hiện tại ra file JSON (FR-SYS-013).",
       "import": "Nhập cấu hình từ file JSON (FR-SYS-013).",
       "reset": "Khôi phục cấu hình về mặc định (FR-SYS-014)."

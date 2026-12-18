@@ -2,6 +2,7 @@ module FShot.UI.Tests.SingleInstanceTests
 
 open System
 open System.Threading
+open FShot.Platform.Abstractions.Lifecycle
 open FShot.Platform.Win32.Lifecycle
 open Xunit
 

@@ -105,19 +105,21 @@ let ``SaveOptions ResolveFileName thêm phần mở rộng tự động`` () =
 let ``SaveOptions ResolveSavePath phân giải đúng đường dẫn`` () =
     let dt = System.DateTime(2026, 9, 15, 16, 30, 45)
     let options = SaveOptions.Default
-    let defaultFolder = "C:\\Users\\Test\\Pictures"
+    let defaultFolder = System.IO.Path.Combine("home", "test", "Pictures")
 
     // 1. targetPath là None -> lưu vào defaultFolder với tên file sinh từ pattern
     let path1 = options.ResolveSavePath(None, defaultFolder, dt)
-    Assert.Equal("C:\\Users\\Test\\Pictures\\fshot_2026-09-15-163045.png", path1)
+    Assert.Equal(System.IO.Path.Combine(defaultFolder, "fshot_2026-09-15-163045.png"), path1)
 
     // 2. targetPath là thư mục (không có đuôi file) -> lưu vào thư mục đó với tên file sinh từ pattern
-    let path2 = options.ResolveSavePath(Some "D:\\Captures", defaultFolder, dt)
-    Assert.Equal("D:\\Captures\\fshot_2026-09-15-163045.png", path2)
+    let captures = System.IO.Path.Combine("tmp", "Captures")
+    let path2 = options.ResolveSavePath(Some captures, defaultFolder, dt)
+    Assert.Equal(System.IO.Path.Combine(captures, "fshot_2026-09-15-163045.png"), path2)
 
     // 3. targetPath là file cụ thể có extension -> giữ nguyên đường dẫn chỉ định
-    let path3 = options.ResolveSavePath(Some "D:\\Captures\\my_shot.png", defaultFolder, dt)
-    Assert.Equal("D:\\Captures\\my_shot.png", path3)
+    let specificFile = System.IO.Path.Combine("tmp", "Captures", "my_shot.png")
+    let path3 = options.ResolveSavePath(Some specificFile, defaultFolder, dt)
+    Assert.Equal(specificFile, path3)
 
 /// Kiểm tra FileFormat.FromExtension phân giải đúng.
 [<Fact>]

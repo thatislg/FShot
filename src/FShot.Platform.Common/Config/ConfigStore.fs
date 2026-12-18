@@ -1,9 +1,10 @@
-namespace FShot.Platform.Win32.Config
+namespace FShot.Platform.Common.Config
 
 open System
 open System.IO
 open System.Threading
 open FShot.Core.Domain
+open FShot.Platform.Abstractions.Paths
 
 /// Lỗi khi đọc / ghi cấu hình. Tầng UI dịch sang câu hiển thị theo ngôn ngữ (11_13, mục 3.4).
 type ConfigError =
@@ -18,18 +19,35 @@ type ConfigError =
     /// Không ghi được cấu hình mặc định.
     | ResetFailed of detail: string
 
-/// Mô-đun đọc và ghi cấu hình người dùng tại %APPDATA%\FShot\config.json.
-/// Xem tài liệu 07_04_FileStore.md và 10_08_ConfigStore.md.
+/// Mô-đun đọc và ghi cấu hình người dùng tại đường dẫn chuẩn của từng hệ điều hành.
+/// Đường dẫn mặc định được cấp qua `IPlatformPaths` (XDG trên Linux, %APPDATA% trên Windows).
+/// Xem tài liệu 07_04_FileStore.md, 10_08_ConfigStore.md và 02_02_ConfigAndMigration.md.
 module ConfigStore =
 
-    /// Thư mục cấu hình chuẩn tại %APPDATA%\FShot.
-    let defaultConfigDir =
+    /// Điểm tiêm `IPlatformPaths` (do Composition Root gọi một lần khi khởi động).
+    let mutable private platformPaths: IPlatformPaths option = None
+
+    /// Gắn đường dẫn chuẩn của nền tảng. Gọi trước khi dùng các hàm đường dẫn mặc định.
+    let initialize (paths: IPlatformPaths) =
+        platformPaths <- Some paths
+
+    /// Fallback an toàn khi `initialize` chưa được gọi (dùng SpecialFolder.ApplicationData,
+    /// tương đương `~/.config` trên Linux và `%APPDATA%` trên Windows).
+    let private fallbackConfigDir =
         let appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)
         Path.Combine(appData, "FShot")
 
-    /// Đường dẫn file cấu hình chuẩn tại %APPDATA%\FShot\config.json.
-    let defaultConfigFile =
-        Path.Combine(defaultConfigDir, "config.json")
+    /// Thư mục cấu hình chuẩn (từ IPlatformPaths nếu đã cấp, ngược lại fallback).
+    let defaultConfigDir () : string =
+        match platformPaths with
+        | Some p -> p.ConfigDir
+        | None -> fallbackConfigDir
+
+    /// Đường dẫn file cấu hình chuẩn.
+    let defaultConfigFile () : string =
+        match platformPaths with
+        | Some p -> p.ConfigFile
+        | None -> Path.Combine(fallbackConfigDir, "config.json")
 
     /// Ghi chuỗi nội dung vào file theo mẫu nguyên tử (Atomic Replace Pattern):
     /// ghi sang file .tmp rồi hoán đổi bằng File.Move(overwrite = true),
@@ -85,25 +103,25 @@ module ConfigStore =
         with _ ->
             ()
 
-    /// Nạp cấu hình từ file mặc định %APPDATA%\FShot\config.json.
+    /// Nạp cấu hình từ file mặc định.
     let loadConfig () : AppConfig =
-        loadConfigFrom defaultConfigFile
+        loadConfigFrom (defaultConfigFile ())
 
-    /// Ghi cấu hình vào file mặc định %APPDATA%\FShot\config.json.
+    /// Ghi cấu hình vào file mặc định.
     let saveConfig (config: AppConfig) : unit =
-        saveConfigTo defaultConfigFile config
+        saveConfigTo (defaultConfigFile ()) config
 
     /// Ghi cấu hình vào file mặc định và báo lỗi chi tiết nếu thất bại (không nuốt exception).
     /// Dùng cho luồng Apply từ cửa sổ Settings để hiển thị thông báo thành công/lỗi cho người dùng.
     let trySaveConfig (config: AppConfig) : Result<unit, ConfigError> =
         try
             let json = ConfigJson.serialize (config.Normalized())
-            writeAtomic defaultConfigFile json
+            writeAtomic (defaultConfigFile ()) json
             Ok ()
         with ex ->
             Error (WriteFailed ex.Message)
 
-    /// Nạp snapshot cấu hình từ %APPDATA%\FShot\config.json dùng cho OverlayState.
+    /// Nạp snapshot cấu hình từ file mặc định dùng cho OverlayState.
     let loadSnapshot () : ConfigSnapshot =
         (loadConfig()).ToSnapshot()
 
@@ -112,18 +130,20 @@ module ConfigStore =
         (loadConfigFrom filePath).ToSnapshot()
 
     /// Theo dõi thay đổi file config.json và phát callback sau khoảng debounce (ms).
+    /// Đăng ký lắng nghe đồng thời `Changed`, `Created` và `Renamed` để bắt đúng syscall
+    /// `rename(2)` (`IN_MOVED_TO`) của Linux inotify khi ghi Atomic Replace `.tmp` → `config.json`.
     /// Trả về IDisposable để hủy theo dõi khi không còn cần (FR-SYS-011).
     /// Callback chạy trên luồng thread-pool; caller chịu trách nhiệm dispatch về UI thread nếu cần.
     let watchConfig (debounceMs: int) (onChanged: unit -> unit) : IDisposable =
-        let dir = defaultConfigDir
+        let dir = defaultConfigDir ()
         let watcher = new FileSystemWatcher(dir, "config.json")
         watcher.NotifyFilter <- NotifyFilters.LastWrite ||| NotifyFilters.FileName
         watcher.EnableRaisingEvents <- true
 
         let mutable debounceTimer: Timer option = None
 
-        let onFileChanged (_: FileSystemEventArgs) =
-            // Bỏ qua sự kiện gây ra bởi chính tiến trình F-Shot ghi file .tmp / hoán đổi.
+        let onFileEvent (_: FileSystemEventArgs) =
+            // Bỏ qua sự kiện gây ra bởi chính tiến trình F-Shot ghi file .tmp / hoán đổi (debounce).
             match debounceTimer with
             | Some t ->
                 t.Dispose()
@@ -145,7 +165,9 @@ module ConfigStore =
 
             debounceTimer <- Some timer
 
-        watcher.Changed.Add(onFileChanged)
+        watcher.Changed.Add(onFileEvent)
+        watcher.Created.Add(onFileEvent)
+        watcher.Renamed.Add(fun e -> onFileEvent e)
 
         { new IDisposable with
             member _.Dispose() =
@@ -175,11 +197,11 @@ module ConfigStore =
 
     /// Xuất cấu hình hiện tại ra file JSON tại đường dẫn chỉ định (FR-SYS-013).
     let exportConfigTo (filePath: string) : Result<unit, ConfigError> =
-        transferConfig defaultConfigFile filePath
+        transferConfig (defaultConfigFile ()) filePath
 
     /// Nhập cấu hình từ file JSON chỉ định và ghi đè an toàn vào file mặc định (FR-SYS-013).
     let importConfigFrom (filePath: string) : Result<unit, ConfigError> =
-        transferConfig filePath defaultConfigFile
+        transferConfig filePath (defaultConfigFile ())
 
     /// Ghi cấu hình mặc định ra file chỉ định (dùng chung cho reset; FR-SYS-014).
     let resetConfigTo (filePath: string) : Result<unit, ConfigError> =
@@ -191,4 +213,4 @@ module ConfigStore =
 
     /// Khôi phục cấu hình về giá trị mặc định của nhà sản xuất (FR-SYS-014).
     let resetConfig () : Result<unit, ConfigError> =
-        resetConfigTo defaultConfigFile
+        resetConfigTo (defaultConfigFile ())

@@ -1,10 +1,11 @@
-namespace FShot.Platform.Win32.Config
+namespace FShot.Platform.Common.Config
 
 open System
 open System.IO
 open FShot.Core.Domain
 open FShot.Core.Geometry
 open FShot.Core.Geometry.Operations
+open FShot.Platform.Abstractions.Paths
 
 /// Bộ ánh xạ và chuẩn hóa cấu hình từ `flameshot.ini` sang `AppConfig` của F-Shot.
 /// Xem tài liệu 07_05_Migration.md, mục 3, 4, 5.
@@ -98,9 +99,24 @@ module FlameshotConfigMigrator =
         | "ja_jp" | "ja" -> "ja"
         | _ -> "auto"
 
-    /// Chuẩn hóa đường dẫn: đổi dấu gạch chéo sang chuẩn Windows, bỏ dấu gạch chéo cuối.
+    /// Chuẩn hóa đường dẫn: đổi dấu gạch chéo sang chuẩn hệ điều hành hiện tại, bỏ dấu gạch chéo cuối.
     let private normalizePath (s: string) : string =
         s.Trim().Replace('/', Path.DirectorySeparatorChar).TrimEnd(Path.DirectorySeparatorChar)
+
+    /// true nếu đường dẫn dùng gốc ổ đĩa Windows (ví dụ `C:\...` hoặc `D:/...`).
+    let private isWindowsDrivePath (p: string) =
+        p.Length >= 3 && Char.IsLetter p[0] && p[1] = ':' && (p[2] = '\\' || p[2] = '/')
+
+    /// Kiểm tra tính hợp lệ của `savePath` trên hệ điều hành hiện tại.
+    /// Trả về Some(path) nếu hợp lệ, None nếu thuộc hệ điều hành khác (chéo OS).
+    let private validateSavePath (savePath: string) : string option =
+        if String.IsNullOrWhiteSpace savePath then Some savePath
+        elif OperatingSystem.IsWindows() then
+            // Trên Windows, đường dẫn tuyệt đối POSIX (`/home/...`) là ngoại lai.
+            if savePath.StartsWith("/") && not (savePath.StartsWith("//")) then None else Some savePath
+        else
+            // Trên Linux/macOS, đường dẫn ổ đĩa Windows (`C:\...`) là ngoại lai.
+            if isWindowsDrivePath savePath then None else Some savePath
 
     /// Chuyển đổi toàn bộ các entry INI thành AppConfig F-Shot.
     /// Không làm thay đổi file gốc; chỉ đọc và ánh xạ.
@@ -182,3 +198,18 @@ module FlameshotConfigMigrator =
                 Some (migrateFromString content)
         with _ ->
             None
+
+    /// Đọc file và áp dụng kiểm tra `savePath` chéo hệ điều hành:
+    /// nếu `savePath` thuộc OS khác (vd `C:\...` nhập sang Linux) thì fallback về `GetDefaultPicturesDir()`.
+    let migrateFromFileWithPaths (paths: IPlatformPaths) (path: string) : AppConfig option =
+        migrateFromFile path
+        |> Option.map (fun cfg ->
+            match validateSavePath cfg.SavePath with
+            | Some _ -> cfg
+            | None -> { cfg with SavePath = paths.GetDefaultPicturesDir() })
+
+    /// Tự động dò file `flameshot.ini` từ danh sách `IPlatformPaths.GetFlameshotIniCandidates()`
+    /// và migrate file đầu tiên tồn tại.
+    let tryMigrateFromDefaultCandidates (paths: IPlatformPaths) : AppConfig option =
+        paths.GetFlameshotIniCandidates()
+        |> List.tryPick (fun p -> migrateFromFileWithPaths paths p)

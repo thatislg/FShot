@@ -1,17 +1,16 @@
-namespace FShot.Platform.Win32.Capture
+namespace FShot.Platform.Common.Capture
 
 open System
 open FShot.Core.Domain
 open FShot.Core.Geometry
 
-/// Helpers tạo và chuyển đổi bitmap đơn giản.
-/// Trong PoC này dùng stub: tạo mảng byte BGRA32 giả lập.
+/// Helpers tạo và chuyển đổi bitmap đơn giản (đa nền tảng).
+/// Tạo mảng byte BGRA32 giả lập cho stub capture.
 /// Xem tài liệu 10_02_CaptureAdapter.md.
 module BitmapAdapter =
 
     /// Tạo mảng byte BGRA32 từ thông tin kích thước.
     /// Công thức: totalBytes = width * height * 4.
-    /// Xem 10_02_CaptureAdapter.md, mục 4.
     let createBgra32Pixels (width: int) (height: int) (fillColor: byte * byte * byte * byte) : byte[] =
         let b, g, r, a = fillColor
         let pixels = Array.zeroCreate (width * height * 4)

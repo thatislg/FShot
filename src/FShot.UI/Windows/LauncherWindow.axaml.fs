@@ -6,7 +6,7 @@ open Avalonia.Interactivity
 open Avalonia.Markup.Xaml
 open FShot.Core.Domain
 open FShot.Core.Geometry
-open FShot.Platform.Win32.Screen
+open FShot.UI
 open FShot.UI.Logging
 open FShot.UI.Localization
 
@@ -74,7 +74,7 @@ type LauncherWindow() as this =
         let monitorCombo = this.Combo("MonitorCombo")
         if not (isNull monitorCombo) then
             monitorCombo.Items.Clear()
-            let screens = ScreenEnumeration.getScreens()
+            let screens = PlatformRuntime.current().Screens.GetScreens()
             if List.isEmpty screens then
                 let item = ComboBoxItem()
                 item.Content <- Localizer.get "screen.none"
@@ -119,7 +119,7 @@ type LauncherWindow() as this =
                 match this.SelectedMonitorIndex() with
                 | Some idx ->
                     let b =
-                        ScreenEnumeration.getScreens()
+                        PlatformRuntime.current().Screens.GetScreens()
                         |> List.tryFind (fun s -> s.Index = idx)
                         |> Option.map (fun s -> s.VirtualBounds)
                     (CaptureMode.SingleScreen idx, b)

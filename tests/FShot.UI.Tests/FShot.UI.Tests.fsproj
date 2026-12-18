@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework Condition="$([MSBuild]::IsOSPlatform('Linux'))">net8.0</TargetFramework>
+    <TargetFramework Condition="$([MSBuild]::IsOSPlatform('Windows'))">net8.0-windows10.0.19041.0</TargetFramework>
 
     <IsPackable>false</IsPackable>
     <GenerateProgramFile>false</GenerateProgramFile>
@@ -9,6 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="FakePlatformServices.fs" />
     <Compile Include="HeadlessTestSession.fs" />
     <Compile Include="CaptureCanvasRegressionTests.fs" />
     <Compile Include="ToolbarIconsTests.fs" />
@@ -18,11 +20,11 @@
     <Compile Include="CliTests.fs" />
     <Compile Include="ConfigStoreTests.fs" />
     <Compile Include="MigrationTests.fs" />
-    <Compile Include="CaptureBackendTests.fs" />
+    <Compile Include="CaptureBackendTests.fs" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
     <Compile Include="TrayIconTests.fs" />
-    <Compile Include="SingleInstanceTests.fs" />
-    <Compile Include="StartupRegistrationTests.fs" />
-    <Compile Include="GlobalHotkeyTests.fs" />
+    <Compile Include="SingleInstanceTests.fs" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+    <Compile Include="StartupRegistrationTests.fs" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+    <Compile Include="GlobalHotkeyTests.fs" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
     <Compile Include="HotkeyParserTests.fs" />
     <Compile Include="NotificationServiceTests.fs" />
     <Compile Include="ColorSelectorTests.fs" />
@@ -41,6 +43,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\FShot.UI\FShot.UI.fsproj" />
     <ProjectReference Include="..\..\src\FShot.Core\FShot.Core.fsproj" />
+    <ProjectReference Include="..\..\src\FShot.Platform.Abstractions\FShot.Platform.Abstractions.fsproj" />
+    <ProjectReference Include="..\..\src\FShot.Platform.Common\FShot.Platform.Common.fsproj" />
   </ItemGroup>
 
 </Project>

@@ -26,3 +26,7 @@ type HeadlessApp() as this =
 
 let session =
     lazy (HeadlessUnitTestSession.StartNew(typeof<HeadlessApp>, AvaloniaTestIsolationLevel.PerAssembly))
+
+// Khởi tạo PlatformRuntime với bộ dịch vụ giả để các window/component truy cập được
+// PlatformRuntime.current() trong headless test mà không failwith.
+do FakePlatformServices.initialize()

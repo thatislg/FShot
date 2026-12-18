@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <RuntimeIdentifiers>win-x64;win-arm64;win-x86;linux-x64;linux-arm64</RuntimeIdentifiers>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Screen\ScreenInfo.fs" />
+    <Compile Include="Screen\ScreenEnumerator.fs" />
+    <Compile Include="Clipboard\Clipboard.fs" />
+    <Compile Include="Hotkeys\Hotkeys.fs" />
+    <Compile Include="Lifecycle\Lifecycle.fs" />
+    <Compile Include="Paths\PlatformPaths.fs" />
+    <Compile Include="Startup\Startup.fs" />
+    <Compile Include="Notifications\Notifications.fs" />
+    <Compile Include="FileExplorer\FileExplorer.fs" />
+    <Compile Include="Platform\Platform.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FShot.Core\FShot.Core.fsproj" />
+  </ItemGroup>
+
+</Project>

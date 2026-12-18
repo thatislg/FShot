@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <RuntimeIdentifiers>linux-x64;linux-arm64</RuntimeIdentifiers>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="LinuxBootstrapStub.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FShot.Core\FShot.Core.fsproj" />
+    <ProjectReference Include="..\FShot.Platform.Abstractions\FShot.Platform.Abstractions.fsproj" />
+    <ProjectReference Include="..\FShot.Platform.Common\FShot.Platform.Common.fsproj" />
+  </ItemGroup>
+
+</Project>

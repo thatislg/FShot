@@ -3,7 +3,7 @@ module FShot.UI.Tests.ConfigStoreTests
 open System
 open System.IO
 open FShot.Core.Domain
-open FShot.Platform.Win32.Config
+open FShot.Platform.Common.Config
 open Xunit
 
 /// Kiểm tra ConfigStore tự động tạo file và trả về cấu hình mặc định khi file chưa tồn tại.
@@ -123,13 +123,13 @@ let ``ConfigStore loadConfigFrom fallback ve Default khi file JSON hong`` () =
         if Directory.Exists tempDir then
             Directory.Delete(tempDir, true)
 
-/// Kiểm tra đường dẫn mặc định của ConfigStore trỏ tới %APPDATA%\FShot.
+/// Kiểm tra đường dẫn mặc định của ConfigStore (fallback theo SpecialFolder.ApplicationData khi chưa cấp IPlatformPaths).
 [<Fact>]
-let ``ConfigStore default paths dung chuan APPDATA`` () =
-    Assert.True(ConfigStore.defaultConfigDir.EndsWith("FShot", StringComparison.OrdinalIgnoreCase))
-    Assert.True(ConfigStore.defaultConfigFile.EndsWith("config.json", StringComparison.OrdinalIgnoreCase))
+let ``ConfigStore default paths dung fallback ApplicationData`` () =
+    Assert.True(ConfigStore.defaultConfigDir().EndsWith("FShot", StringComparison.OrdinalIgnoreCase))
+    Assert.True(ConfigStore.defaultConfigFile().EndsWith("config.json", StringComparison.OrdinalIgnoreCase))
     let appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)
-    Assert.StartsWith(appData, ConfigStore.defaultConfigFile, StringComparison.OrdinalIgnoreCase)
+    Assert.StartsWith(appData, ConfigStore.defaultConfigFile(), StringComparison.OrdinalIgnoreCase)
 
 /// Kiểm tra transferConfig sao chép cấu hình từ nguồn sang đích (round-trip import/export).
 [<Fact>]

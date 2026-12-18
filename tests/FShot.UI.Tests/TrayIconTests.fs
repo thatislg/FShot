@@ -1,7 +1,7 @@
 module FShot.UI.Tests.TrayIconTests
 
 open System
-open FShot.Platform.Win32.Tray
+open FShot.Platform.Common.Tray
 open FShot.Rendering.Skia.Icons
 open Xunit
 

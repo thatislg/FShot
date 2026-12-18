@@ -12,9 +12,9 @@ open Avalonia.Markup.Xaml
 open Avalonia.Platform.Storage
 open SkiaSharp
 open FShot.Core.Domain
-open FShot.Platform.Win32.Clipboard
+open FShot.UI
 open FShot.UI.Localization
-open FShot.Platform.Win32.Config
+open FShot.Platform.Common.Config
 open FShot.UI.Logging
 open FShot.UI.SkiaCanvas
 
@@ -279,17 +279,14 @@ type PinWindow() as this =
             use rotated = PinBitmap.rotate baseBitmap angle
             use data = rotated.Encode(SKEncodedImageFormat.Png, 100)
             let pngBytes = data.ToArray()
-            let pixelBytes = Array.zeroCreate<byte> (rotated.Width * rotated.Height * 4)
-            let ptr = rotated.GetPixels()
-            if ptr <> IntPtr.Zero then
-                Marshal.Copy(ptr, pixelBytes, 0, pixelBytes.Length)
-            let ok = ClipboardService.copyImageToClipboard rotated.Width rotated.Height pngBytes pixelBytes
-            ClipboardService.playNotificationSound ()
-            if ok then
+            let copyResult = PlatformRuntime.current().Clipboard.SetImagePngAsync(pngBytes, None) |> Async.RunSynchronously
+            match copyResult with
+            | Ok () ->
                 CaptureCanvasEvents.TriggerExportCompleted(Copied)
-            else
+                FShotLog.write "[PinWindow] Copy to clipboard: ok"
+            | Error err ->
                 CaptureCanvasEvents.TriggerExportCompleted(Failed)
-            FShotLog.write (sprintf "[PinWindow] Copy to clipboard: %b" ok)
+                FShotLog.write (sprintf "[PinWindow] Copy to clipboard failed: %A" err)
 
     /// Lưu ảnh ghim ra tệp (FR-PIN-07). Lưu nhanh nếu có SavePathFixed, ngược lại mở hộp thoại.
     member this.SaveToFile() =

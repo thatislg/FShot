@@ -2,7 +2,7 @@ module FShot.UI.Tests.MigrationTests
 
 open System
 open FShot.Core.Domain
-open FShot.Platform.Win32.Config
+open FShot.Platform.Common.Config
 open Xunit
 
 /// Kiểm tra FlameshotIniParser phân tích section, key-value, comment và mảng.
@@ -56,7 +56,7 @@ let ``FlameshotConfigMigrator mapButtonIds anh xa dung`` () =
 let ``FlameshotConfigMigrator migrate tu file mau giu dung cac cai dat`` () =
     let content = """
 [General]
-savePath=D:/MyShots/
+savePath=MyShots
 savePathFixed=true
 filenamePattern=shot_%Y-%m-%d_%H%M%S
 saveAsFileExtension=.jpg
@@ -78,7 +78,7 @@ uiLanguage=vi_VN
 """
     let config = FlameshotConfigMigrator.migrateFromString content
 
-    Assert.Equal("D:\\MyShots", config.SavePath)
+    Assert.Equal("MyShots", config.SavePath)
     Assert.True(config.SavePathFixed)
     Assert.Equal("shot_%Y-%m-%d_%H%M%S", config.FilenamePattern)
     Assert.Equal("jpg", config.SaveAsFileExtension)

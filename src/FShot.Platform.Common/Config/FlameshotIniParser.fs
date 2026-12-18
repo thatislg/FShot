@@ -1,4 +1,4 @@
-namespace FShot.Platform.Win32.Config
+namespace FShot.Platform.Common.Config
 
 open System
 

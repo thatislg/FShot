@@ -6,6 +6,7 @@ open Windows.Graphics.Capture
 open Windows.Graphics.DirectX
 open FShot.Core.Domain
 open FShot.Core.Geometry
+open FShot.Platform.Abstractions.Screen
 open FShot.Platform.Win32.Screen
 
 /// Struct vị trí con trỏ chuột (Win32 POINT).

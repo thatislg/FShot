@@ -2,7 +2,7 @@ namespace FShot.Platform.Win32.Capture
 
 open System
 open FShot.Core.Domain
-open FShot.Platform.Win32.Config
+open FShot.Platform.Common.Config
 
 /// Lựa chọn backend chụp từ cấu hình người dùng.
 [<RequireQualifiedAccess>]

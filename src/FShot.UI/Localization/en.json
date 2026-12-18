@@ -56,8 +56,8 @@
       "savePathFixedOff": "Ask for location when saving",
       "format": "Default file format",
       "jpegQuality": "JPG quality",
-      "startupOn": "Start with Windows",
-      "startupOff": "Don't start with Windows",
+      "startupOn": "Start with the system",
+      "startupOff": "Don't start with the system",
       "trayOn": "Show system tray icon",
       "trayOff": "Hide system tray icon",
       "notifySuccessOn": "Notify on successful capture/save",
@@ -117,7 +117,7 @@
   "about": {
     "title": "About & Shortcuts",
     "version": "Version {0}",
-    "tagline": "A kawaii screenshot tool for Windows.",
+    "tagline": "A kawaii screenshot tool.",
     "shortcutsHeader": "Main shortcuts:",
     "shortcut": {
       "confirm": "Enter / Left click\n· Confirm selection / export image",
@@ -222,7 +222,7 @@
       "path": "File path to save the image to.",
       "clipboard": "Copy the image to the clipboard instead of saving a file.",
       "importFlameshot": "Import settings from flameshot.ini (optional path).",
-      "openDir": "Open the screenshots folder in Windows Explorer (FR-SYS-007).",
+      "openDir": "Open the screenshots folder in the file manager (FR-SYS-007).",
       "export": "Export the current settings to a JSON file (FR-SYS-013).",
       "import": "Import settings from a JSON file (FR-SYS-013).",
       "reset": "Restore the default settings (FR-SYS-014)."

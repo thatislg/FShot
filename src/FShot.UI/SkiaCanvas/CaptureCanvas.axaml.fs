@@ -23,7 +23,6 @@ open FShot.UI
 open FShot.UI.Logging
 open FShot.UI.SkiaCanvas
 open FShot.UI.Windows
-open FShot.Platform.Win32.Clipboard
 
 open FShot.Rendering.Skia.Renderers
 open SkiaSharp
@@ -873,7 +872,7 @@ type CaptureCanvas() as this =
                     FShotLog.write (sprintf "[CaptureCanvas] exportBitmap rendered: %dx%d" exportBitmap.Width exportBitmap.Height)
 
                     let defaultFolder =
-                        let pictures = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)
+                        let pictures = PlatformRuntime.current().Paths.GetDefaultPicturesDir()
                         if String.IsNullOrWhiteSpace pictures then
                             Environment.GetFolderPath(Environment.SpecialFolder.Desktop)
                         else
@@ -901,8 +900,8 @@ type CaptureCanvas() as this =
                     let afterSave (resolvedPath: string) =
                         FShotLog.write (sprintf "[CaptureCanvas] Saved to %s" resolvedPath)
                         if state.Config.CopyPathAfterSave then
-                            let ok = ClipboardService.copyTextToClipboard resolvedPath
-                            FShotLog.write (sprintf "[CaptureCanvas] Copy path after save: %b" ok)
+                            let copyResult = PlatformRuntime.current().Clipboard.SetTextAsync(resolvedPath) |> Async.RunSynchronously
+                            FShotLog.write (sprintf "[CaptureCanvas] Copy path after save: %A" copyResult)
                         CaptureCanvasEvents.TriggerExportCompleted(Saved resolvedPath)
                         this.Dispatch(ExportCompleted true)
 
@@ -925,7 +924,7 @@ type CaptureCanvas() as this =
                             let suggestedName = state.Config.SaveOptions.ResolveFileName(DateTime.Now)
                             options.SuggestedFileName <- suggestedName
 
-                            let defaultPictures = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)
+                            let defaultPictures = PlatformRuntime.current().Paths.GetDefaultPicturesDir()
                             if not (String.IsNullOrWhiteSpace defaultPictures) && Directory.Exists defaultPictures then
                                 let! folder = tl.StorageProvider.TryGetFolderFromPathAsync(defaultPictures) |> Async.AwaitTask
                                 if not (isNull folder) then
@@ -954,18 +953,8 @@ type CaptureCanvas() as this =
                         use data = exportBitmap.Encode(SKEncodedImageFormat.Png, 100)
                         let pngBytes = data.ToArray()
 
-                        // Lấy mảng byte pixel BGRA32 từ exportBitmap
-                        let pixelBytes = Array.zeroCreate<byte> (exportBitmap.Width * exportBitmap.Height * 4)
-                        let ptr = exportBitmap.GetPixels()
-                        if ptr <> IntPtr.Zero then
-                            Marshal.Copy(ptr, pixelBytes, 0, pixelBytes.Length)
-
-                        // Ghi vào Win32 Clipboard (CF_DIB + PNG) để OS lưu giữ dữ liệu vĩnh viễn trên hệ thống
-                        let win32Ok = ClipboardService.copyImageToClipboard exportBitmap.Width exportBitmap.Height pngBytes pixelBytes
-                        FShotLog.write (sprintf "[CaptureCanvas] Win32 Clipboard copy result: %b" win32Ok)
-
-                        // Phát âm thanh thông báo ngắn gọn xác nhận đã copy thành công
-                        ClipboardService.playNotificationSound ()
+                        let copyResult = PlatformRuntime.current().Clipboard.SetImagePngAsync(pngBytes, None) |> Async.RunSynchronously
+                        FShotLog.write (sprintf "[CaptureCanvas] Clipboard copy result: %A" copyResult)
 
                         // Tự động lưu file sau khi copy nếu SaveAfterCopy (FR-OUT-07).
                         if state.Config.SaveAfterCopy then
@@ -973,7 +962,7 @@ type CaptureCanvas() as this =
                             let savedPath = writeToPath resolvedPath
                             FShotLog.write (sprintf "[CaptureCanvas] Auto-save after copy: %s" savedPath)
                             if state.Config.CopyPathAfterSave then
-                                ClipboardService.copyTextToClipboard savedPath |> ignore
+                                PlatformRuntime.current().Clipboard.SetTextAsync(savedPath) |> Async.RunSynchronously |> ignore
 
                         FShotLog.write "[CaptureCanvas] Copy completed successfully, dispatching ExportCompleted true"
                         CaptureCanvasEvents.TriggerExportCompleted(Copied)

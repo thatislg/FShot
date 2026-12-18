@@ -1,10 +1,10 @@
-namespace FShot.Platform.Win32.Screen
+namespace FShot.Platform.Abstractions.Screen
 
 open System
 open FShot.Core.Geometry
 
-/// Thông tin về một màn hình trong hệ thống.
-/// Xem tài liệu 10_03_ScreenEnumeration.md.
+/// Thông tin về một màn hình trong hệ thống (đa nền tảng).
+/// Xem tài liệu 01_02_CoreContracts.md, mục 1.
 type ScreenInfo =
     {
       Index: int

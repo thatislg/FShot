@@ -9,6 +9,7 @@ open Avalonia.Controls
 open Avalonia.Input
 open Avalonia.Markup.Xaml
 open Avalonia.Threading
+open FShot.UI
 open FShot.UI.Localization
 
 /// Loại thông báo F-Shot có thể phát.
@@ -59,7 +60,7 @@ type NotificationWindow() as this =
         this.PointerPressed.Add(fun _ ->
             match notificationFilePath with
             | Some path ->
-                NotificationService.HighlightFileInExplorer(path) |> ignore
+                PlatformRuntime.current().FileExplorer.RevealFile(path) |> ignore
             | None -> ()
             this.Close())
 
@@ -137,20 +138,6 @@ and NotificationService() =
             with _ ->
                 false
 
-    /// Mở file ảnh trong Windows Explorer và highlight.
-    /// Trả về true nếu khởi chạy explorer thành công.
-    static member HighlightFileInExplorer(filePath: string) : bool =
-        if not (File.Exists filePath) then false
-        else
-            try
-                let args = sprintf "/select,\"%s\"" filePath
-                let psi = ProcessStartInfo("explorer.exe", args)
-                psi.UseShellExecute <- true
-                Process.Start(psi) |> ignore
-                true
-            with _ ->
-                false
-
     /// Đóng thông báo hiện tại nếu có.
     member this.Dispose() =
         lastWindow |> Option.iter (fun w ->
@@ -159,3 +146,15 @@ and NotificationService() =
 
     interface IDisposable with
         member this.Dispose() = this.Dispose()
+
+/// Adapter INotificationService dùng NotificationWindow của Avalonia
+/// (dùng chung cho cả fallback toast trên Windows lẫn Linux).
+type AvaloniaNotificationService() =
+    interface FShot.Platform.Abstractions.Notifications.INotificationService with
+        member _.Show(payload) =
+            try
+                Dispatcher.UIThread.Post(fun () ->
+                    let window = new NotificationWindow()
+                    window.Show(payload.Title, payload.Body, payload.SavedFilePath))
+            with _ ->
+                ()

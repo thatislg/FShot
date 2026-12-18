@@ -3,6 +3,7 @@ namespace FShot.Platform.Win32.Screen
 open System
 open System.Runtime.InteropServices
 open FShot.Core.Geometry
+open FShot.Platform.Abstractions.Screen
 
 /// P/Invoke và helper để liệt kê màn hình trên Windows.
 /// Xem tài liệu 10_03_ScreenEnumeration.md.

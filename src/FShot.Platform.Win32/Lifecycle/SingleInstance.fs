@@ -6,16 +6,7 @@ open System.IO.Pipes
 open System.Text
 open System.Text.Json
 open System.Threading
-
-/// Message gửi qua named pipe từ instance thứ hai sang instance đang chạy.
-type IpcMessage =
-    {
-      Arguments: string[]
-      Timestamp: DateTime
-    }
-
-    static member Create(args: string[]) =
-        { Arguments = args; Timestamp = DateTime.UtcNow }
+open FShot.Platform.Abstractions.Lifecycle
 
 /// Kết quả kiểm tra single-instance.
 type SingleInstanceCheckResult =

@@ -1,7 +1,6 @@
 namespace FShot.UI.Windows
 
 open System
-open System.Runtime.InteropServices
 open Avalonia
 open Avalonia.Controls
 open Avalonia.Input
@@ -9,34 +8,11 @@ open Avalonia.Markup.Xaml
 open Avalonia.Threading
 open FShot.Core.Domain
 open FShot.Core.Geometry
-open FShot.Platform.Win32.Capture
-open FShot.Platform.Win32.Config
-open FShot.Platform.Win32.Screen
+open FShot.Platform.Common.Config
+open FShot.Platform.Common.Capture
+open FShot.UI
 open FShot.UI.SkiaCanvas
 open FShot.UI.Logging
-
-module private Win32Overlay =
-    [<Struct; StructLayout(LayoutKind.Sequential)>]
-    type Win32Rect =
-        val mutable Left: int
-        val mutable Top: int
-        val mutable Right: int
-        val mutable Bottom: int
-
-    let HWND_TOP = IntPtr.Zero
-    let SWP_NOSIZE = 0x0001
-    let SWP_NOZORDER = 0x0004
-    let SWP_SHOWWINDOW = 0x0040
-    let SWP_FRAMECHANGED = 0x0020
-
-    [<DllImport("user32.dll")>]
-    extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags)
-
-    [<DllImport("user32.dll")>]
-    extern bool MoveWindow(IntPtr hWnd, int X, int Y, int nWidth, int nHeight, bool bRepaint)
-
-    [<DllImport("user32.dll")>]
-    extern bool GetWindowRect(IntPtr hWnd, Win32Rect& lpRect)
 
 /// Cửa sổ overlay chụp màn hình.
 /// Xem tài liệu 11_03_OverlayWindow.md và 11_09_OverlayStateIntegration.md.
@@ -54,20 +30,12 @@ type CaptureOverlayWindow() as this =
         this.ConfigureOverlayWindow()
 
         this.Opened.Add(fun _ ->
-            let hwnd =
-                let platform = this.PlatformImpl
-                if isNull platform then IntPtr.Zero
-                else
-                    let prop = platform.GetType().GetProperty("Handle")
-                    if isNull prop then IntPtr.Zero
-                    else
-                        let hObj = prop.GetValue(platform)
-                        if isNull hObj then IntPtr.Zero
-                        else
-                            let hp = hObj.GetType().GetProperty("Handle")
-                            if isNull hp then IntPtr.Zero else hp.GetValue(hObj) :?> nativeint
-            FShotLog.write (sprintf "[Layer:Window] Opened (HWND=0x%X, Topmost=%b, ShowInTaskbar=%b, Decorations=%A)"
-                (hwnd.ToInt64()) this.Topmost this.ShowInTaskbar this.WindowDecorations)
+            let handle = this.TryGetPlatformHandle()
+            let handleStr =
+                if isNull handle then "none"
+                else sprintf "0x%X (%s)" (handle.Handle.ToInt64()) handle.HandleDescriptor
+            FShotLog.write (sprintf "[Layer:Window] Opened (handle=%s, Topmost=%b, ShowInTaskbar=%b, Decorations=%A)"
+                handleStr this.Topmost this.ShowInTaskbar this.WindowDecorations)
         )
         this.Activated.Add(fun _ -> FShotLog.write "[Layer:Window] Activated")
         this.Deactivated.Add(fun _ -> FShotLog.write "[Layer:Window] Deactivated")
@@ -114,71 +82,34 @@ type CaptureOverlayWindow() as this =
             let targetBounds =
                 match captureBounds with
                 | Some b -> b
-                | None -> ScreenEnumeration.getVirtualScreenBounds()
+                | None -> PlatformRuntime.current().Screens.GetVirtualScreenBounds()
 
-            // 1. Chụp màn hình thật TRƯỚC KHI hiển thị cửa sổ overlay để có ảnh sạch
+            let captureService = PlatformRuntime.current().Capture
+
+            // 1. Chụp màn hình thật TRƯỚC KHI hiển thị cửa sổ overlay để có ảnh sạch.
             let! captureResultOpt =
-                async {
-                    let realService = CompositeCaptureService() :> ICaptureService
-                    let screens = ScreenEnumeration.getScreens()
+                match captureBounds with
+                | Some _ ->
+                    let screens = PlatformRuntime.current().Screens.GetScreens()
                     let screenOpt =
-                        match captureBounds with
-                        | Some _ ->
-                            screens
-                            |> List.tryFind (fun s ->
-                                abs(s.VirtualBounds.X - targetBounds.X) < 0.001 &&
-                                abs(s.VirtualBounds.Y - targetBounds.Y) < 0.001)
-                        | None -> None
-
-                    let! res = async {
-                        match captureBounds with
-                        | Some _ when targetBounds = ScreenEnumeration.getVirtualScreenBounds() ->
-                            let! virtualRes = realService.CaptureVirtualScreenAsync()
-                            match virtualRes with
-                            | Ok r -> return Ok r
-                            | Error err ->
-                                FShotLog.write (sprintf "WindowsCaptureService failed (%A), falling back to StubCaptureService" err)
-                                let stubService = StubCaptureService() :> ICaptureService
-                                return! stubService.CaptureVirtualScreenAsync()
-                        | Some _ ->
-                            match screenOpt with
-                            | Some s ->
-                                let! windowsRes = realService.CaptureScreenAsync s.Index
-                                match windowsRes with
-                                | Ok r -> return Ok r
-                                | Error err ->
-                                    FShotLog.write (sprintf "WindowsCaptureService failed for screen %d (%A), falling back to StubCaptureService" s.Index err)
-                                    let stubService = StubCaptureService() :> ICaptureService
-                                    return! stubService.CaptureScreenAsync s.Index
-                            | None ->
-                                let! virtualRes = realService.CaptureVirtualScreenAsync()
-                                match virtualRes with
-                                | Ok r -> return Ok r
-                                | Error err ->
-                                    FShotLog.write (sprintf "WindowsCaptureService failed (%A), falling back to StubCaptureService" err)
-                                    let stubService = StubCaptureService() :> ICaptureService
-                                    return! stubService.CaptureVirtualScreenAsync()
-                        | None ->
-                            let! virtualRes = realService.CaptureVirtualScreenAsync()
-                            match virtualRes with
-                            | Ok r -> return Ok r
-                            | Error err ->
-                                FShotLog.write (sprintf "WindowsCaptureService failed (%A), falling back to StubCaptureService" err)
-                                let stubService = StubCaptureService() :> ICaptureService
-                                return! stubService.CaptureVirtualScreenAsync()
-                    }
-                    match res with
-                    | Ok r -> return Ok r
-                    | Error err ->
-                        FShotLog.write (sprintf "Screen capture failed completely: %A" err)
-                        return Error err
-                }
+                        screens
+                        |> List.tryFind (fun s ->
+                            abs(s.VirtualBounds.X - targetBounds.X) < 0.001 &&
+                            abs(s.VirtualBounds.Y - targetBounds.Y) < 0.001)
+                    match screenOpt with
+                    | Some s -> captureService.CaptureScreenAsync s.Index
+                    | None -> captureService.CaptureVirtualScreenAsync()
+                | None -> captureService.CaptureVirtualScreenAsync()
 
             match captureResultOpt with
+            | Error CaptureError.UserCancelled ->
+                FShotLog.write "ShowOverlayAsync: capture cancelled by user; aborting overlay gracefully"
+            | Error err ->
+                FShotLog.write (sprintf "Screen capture failed completely: %A" err)
             | Ok captureResult ->
                 FShotLog.write (sprintf "Screen capture ready: %dx%d pixels" captureResult.Width captureResult.Height)
 
-                // 2. Cấu hình canvas, khởi tạo state và hiển thị cửa sổ trên UI thread
+                // 2. Cấu hình canvas, khởi tạo state và hiển thị cửa sổ trên UI thread.
                 let uiTask =
                     Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(fun () ->
                         let bounds = targetBounds
@@ -216,43 +147,22 @@ type CaptureOverlayWindow() as this =
                         this.Topmost <- true
                         FShotLog.write (sprintf "ShowOverlayAsync: Avalonia position set to %A" this.Position)
 
-                        // Avalonia Win32 đôi khi không di chuyển window sang màn hình phụ; dùng SetWindowPos Win32.
-                        try
-                            let platformHandle =
-                                try
-                                    let prop = this.PlatformImpl.GetType().GetProperty("Handle")
-                                    if isNull prop then IntPtr.Zero
-                                    else
-                                        let handleObj = prop.GetValue(this.PlatformImpl)
-                                        if isNull handleObj then IntPtr.Zero
-                                        else
-                                            let hprop = handleObj.GetType().GetProperty("Handle")
-                                            if isNull hprop then IntPtr.Zero
-                                            else hprop.GetValue(handleObj) :?> IntPtr
-                                with _ -> IntPtr.Zero
-                            let x = int bounds.X
-                            let y = int bounds.Y
-                            let w = width
-                            let h = height
-                            if platformHandle <> IntPtr.Zero then
-                                let mutable rc = Win32Overlay.Win32Rect()
-                                if Win32Overlay.GetWindowRect(platformHandle, &rc) then
-                                    FShotLog.write (sprintf "ShowOverlayAsync: Win32 window rect before move: L=%d T=%d R=%d B=%d" rc.Left rc.Top rc.Right rc.Bottom)
-                                let flags = uint32 (Win32Overlay.SWP_SHOWWINDOW ||| Win32Overlay.SWP_FRAMECHANGED)
-                                let ok = Win32Overlay.SetWindowPos(platformHandle, Win32Overlay.HWND_TOP, x, y, w, h, flags)
-                                FShotLog.write (sprintf "ShowOverlayAsync: SetWindowPos to (%d,%d %dx%d) returned %b" x y w h ok)
-                                if Win32Overlay.GetWindowRect(platformHandle, &rc) then
-                                    FShotLog.write (sprintf "ShowOverlayAsync: Win32 window rect after move: L=%d T=%d R=%d B=%d" rc.Left rc.Top rc.Right rc.Bottom)
-                            else
-                                FShotLog.write "ShowOverlayAsync: no platform handle available for Win32 move"
-                        with ex ->
-                            FShotLog.writeEx "ShowOverlayAsync: Win32 SetWindowPos failed" ex
+                        // Ủy quyền định vị cửa sổ cho IOverlayWindowPositioner (thay cho SetWindowPos Win32).
+                        let handle = this.TryGetPlatformHandle()
+                        if not (isNull handle) then
+                            let scale = captureResult.ScaleFactor.Value
+                            let physicalBounds =
+                                { X = bounds.X * scale
+                                  Y = bounds.Y * scale
+                                  Width = bounds.Width * scale
+                                  Height = bounds.Height * scale }
+                            PlatformRuntime.current().OverlayPositioner.ApplyVirtualBounds(handle.Handle, handle.HandleDescriptor, bounds, physicalBounds)
+                        else
+                            FShotLog.write "ShowOverlayAsync: no platform handle available"
                     )
 
                 let! _ = uiTask.GetTask() |> Async.AwaitTask
                 ()
-            | Error err ->
-                FShotLog.write (sprintf "Screen capture failed completely: %A" err)
         }
 
     /// Lấy FPS hiện tại từ canvas.

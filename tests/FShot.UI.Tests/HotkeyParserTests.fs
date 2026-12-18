@@ -1,46 +1,48 @@
 module FShot.UI.Tests.HotkeyParserTests
 
-open FShot.Platform.Win32.Hotkeys
+open FShot.Platform.Common.Hotkeys
+open FShot.Platform.Abstractions.Hotkeys
+open FShot.Platform.Abstractions.Platform
 open Xunit
 
 [<Fact>]
 let ``parse bare PrintScreen`` () =
     match HotkeyParser.parse "PrintScreen" with
     | Ok parsed ->
-        Assert.Equal(HotkeyModifiers.None, parsed.Modifiers)
-        Assert.Equal(0x2Cu, parsed.VirtualKey)
+        Assert.Equal(KeyModifiers.None, parsed.Modifiers)
+        Assert.Equal(LogicalHotkeyKey.PrintScreen, parsed.Key)
     | Error err -> Assert.True(false, sprintf "Unexpected error: %s" err)
 
 [<Fact>]
 let ``parse Win+Shift+X`` () =
     match HotkeyParser.parse "Win+Shift+X" with
     | Ok parsed ->
-        Assert.Equal(HotkeyModifiers.Win ||| HotkeyModifiers.Shift, parsed.Modifiers)
-        Assert.Equal(0x58u, parsed.VirtualKey) // 'X'
+        Assert.Equal(KeyModifiers.Meta ||| KeyModifiers.Shift, parsed.Modifiers)
+        Assert.Equal(LogicalHotkeyKey.Letter 'X', parsed.Key)
     | Error err -> Assert.True(false, sprintf "Unexpected error: %s" err)
 
 [<Fact>]
 let ``parse Ctrl+Alt+S`` () =
     match HotkeyParser.parse "Ctrl+Alt+S" with
     | Ok parsed ->
-        Assert.Equal(HotkeyModifiers.Control ||| HotkeyModifiers.Alt, parsed.Modifiers)
-        Assert.Equal(0x53u, parsed.VirtualKey) // 'S'
+        Assert.Equal(KeyModifiers.Ctrl ||| KeyModifiers.Alt, parsed.Modifiers)
+        Assert.Equal(LogicalHotkeyKey.Letter 'S', parsed.Key)
     | Error err -> Assert.True(false, sprintf "Unexpected error: %s" err)
 
 [<Fact>]
 let ``parse F11 function key`` () =
     match HotkeyParser.parse "F11" with
     | Ok parsed ->
-        Assert.Equal(HotkeyModifiers.None, parsed.Modifiers)
-        Assert.Equal(0x7Au, parsed.VirtualKey) // 0x70 + 10
+        Assert.Equal(KeyModifiers.None, parsed.Modifiers)
+        Assert.Equal(LogicalHotkeyKey.Function 11, parsed.Key)
     | Error err -> Assert.True(false, sprintf "Unexpected error: %s" err)
 
 [<Fact>]
 let ``parse is case insensitive and trims whitespace`` () =
     match HotkeyParser.parse "  ctrl + shift + p  " with
     | Ok parsed ->
-        Assert.Equal(HotkeyModifiers.Control ||| HotkeyModifiers.Shift, parsed.Modifiers)
-        Assert.Equal(0x50u, parsed.VirtualKey) // 'P'
+        Assert.Equal(KeyModifiers.Ctrl ||| KeyModifiers.Shift, parsed.Modifiers)
+        Assert.Equal(LogicalHotkeyKey.Letter 'P', parsed.Key)
     | Error err -> Assert.True(false, sprintf "Unexpected error: %s" err)
 
 [<Fact>]
@@ -57,22 +59,38 @@ let ``parse unknown key returns error`` () =
 
 [<Fact>]
 let ``format normalizes modifier order`` () =
-    let modifiers = HotkeyModifiers.Shift ||| HotkeyModifiers.Win
-    let formatted = HotkeyParser.format modifiers 0x58u // X
+    let parsed = { Modifiers = KeyModifiers.Shift ||| KeyModifiers.Meta; Key = LogicalHotkeyKey.Letter 'X' }
+    let formatted = HotkeyParser.format parsed OsKind.Windows
     Assert.Equal("Win+Shift+X", formatted)
 
 [<Fact>]
 let ``format PrintScreen`` () =
-    Assert.Equal("PrintScreen", HotkeyParser.format HotkeyModifiers.None 0x2Cu)
+    let parsed = { Modifiers = KeyModifiers.None; Key = LogicalHotkeyKey.PrintScreen }
+    Assert.Equal("PrintScreen", HotkeyParser.format parsed OsKind.Windows)
+
+[<Fact>]
+let ``format Super on Linux`` () =
+    let parsed = { Modifiers = KeyModifiers.Meta; Key = LogicalHotkeyKey.Letter 'X' }
+    Assert.Equal("Super+X", HotkeyParser.format parsed OsKind.Linux)
+
+let private isDangerousWindows (s: string) =
+    match HotkeyParser.parse s with
+    | Ok parsed -> HotkeyParser.isDangerous parsed OsKind.Windows
+    | Error _ -> false
 
 [<Fact>]
 let ``isDangerous detects Ctrl+Alt+Delete`` () =
-    Assert.True(HotkeyParser.isDangerous "Ctrl+Alt+Delete")
-    Assert.True(HotkeyParser.isDangerous "Win+L")
-    Assert.True(HotkeyParser.isDangerous "Alt+Tab")
+    Assert.True(isDangerousWindows "Ctrl+Alt+Delete")
+    Assert.True(isDangerousWindows "Win+L")
+    Assert.True(isDangerousWindows "Alt+Tab")
 
 [<Fact>]
 let ``isDangerous false for normal hotkeys`` () =
-    Assert.False(HotkeyParser.isDangerous "PrintScreen")
-    Assert.False(HotkeyParser.isDangerous "Win+Shift+X")
-    Assert.False(HotkeyParser.isDangerous "Ctrl+Alt+S")
+    Assert.False(isDangerousWindows "PrintScreen")
+    Assert.False(isDangerousWindows "Win+Shift+X")
+    Assert.False(isDangerousWindows "Ctrl+Alt+S")
+
+[<Fact>]
+let ``isDangerous blocks TTY switch on Linux`` () =
+    let parsed = { Modifiers = KeyModifiers.Ctrl ||| KeyModifiers.Alt; Key = LogicalHotkeyKey.Function 1 }
+    Assert.True(HotkeyParser.isDangerous parsed OsKind.Linux)

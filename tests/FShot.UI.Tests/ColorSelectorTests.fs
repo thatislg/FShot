@@ -15,6 +15,7 @@ open Avalonia.Media
 open Avalonia.Threading
 open Avalonia.VisualTree
 open FShot.UI.Windows
+open FShot.UI.Localization
 open Xunit
 
 // ==========================================================================
@@ -131,12 +132,13 @@ let ``Nút ColorPicker tồn tại`` () =
     assertCheck ok diag
 
 [<Fact>]
-let ``Nút ColorPicker có title là "ColorPicker"`` () =
+let ``Nút ColorPicker có title theo localization`` () =
     let ok, diag =
         withSelector (fun s ->
             let btn = s.FindControl<Button>("ColorPickerButton")
             let text = if isNull btn then "(null)" else string btn.Content
-            text = "ColorPicker", sprintf "Content=%s" text)
+            let expected = Localizer.get "color.picker"
+            text = expected, sprintf "Content=%s (expected %s)" text expected)
     assertCheck ok diag
 
 [<Fact>]

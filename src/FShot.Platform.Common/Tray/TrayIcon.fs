@@ -1,9 +1,9 @@
-namespace FShot.Platform.Win32.Tray
+namespace FShot.Platform.Common.Tray
 
 open System
 open Avalonia
 open Avalonia.Controls
-open FShot.Platform.Win32.Screen
+open FShot.Platform.Abstractions.Screen
 open FShot.Rendering.Skia.Icons
 
 /// Các lệnh có thể phát sinh từ tray menu hoặc click icon.
@@ -52,9 +52,14 @@ module TrayMenuText =
     let defaultText = TrayMenuText.Vietnamese
 
 /// Dịch vụ quản lý biểu tượng tray và menu ngữ cảnh.
-/// Tách biệt hoàn toàn việc build menu / icon với việc xử lý business logic,
-/// nên chỉ nhận một `dispatch` function từ caller.
-type TrayIconService(application: Application, dispatch: TrayCommand -> unit, initialMenuText: TrayMenuText) =
+/// Nhận `IScreenEnumerator` thay vì gọi tĩnh `ScreenEnumeration` của Win32.
+type TrayIconService
+    (
+        application: Application,
+        dispatch: TrayCommand -> unit,
+        screens: IScreenEnumerator,
+        initialMenuText: TrayMenuText
+    ) =
 
     /// Chữ trên menu; tầng UI thay bằng SetMenuText khi người dùng đổi ngôn ngữ (11_13, mục 3.3).
     let mutable menuText = initialMenuText
@@ -67,17 +72,17 @@ type TrayIconService(application: Application, dispatch: TrayCommand -> unit, in
         let stream = TrayIconBitmap.createPngStream 64
         new WindowIcon(stream)
 
-    /// Build submenu "Chụp theo màn hình" dựa trên `ScreenEnumeration.getScreens()`.
+    /// Build submenu "Chụp theo màn hình" dựa trên `IScreenEnumerator.GetScreens()`.
     let buildScreenSubmenu () : NativeMenu =
         let submenu = new NativeMenu()
-        let screens = ScreenEnumeration.getScreens()
+        let screenList = screens.GetScreens()
 
-        if List.isEmpty screens then
+        if List.isEmpty screenList then
             let emptyItem = new NativeMenuItem(menuText.NoScreen)
             emptyItem.IsEnabled <- false
             submenu.Items.Add(emptyItem)
         else
-            screens
+            screenList
             |> List.iter (fun screen ->
                 let label = String.Format(menuText.CaptureScreenFormat, screen.Index + 1, screen.Name)
                 let item = new NativeMenuItem(label)
@@ -150,18 +155,25 @@ type TrayIconService(application: Application, dispatch: TrayCommand -> unit, in
         else
             icons
 
-    /// Tạo và đăng ký tray icon vào ứng dụng. Trả về `TrayIcon` vừa tạo.
-    member this.CreateAndRegister() : TrayIcon =
-        let icon = new TrayIcon()
-        icon.Icon <- createWindowIcon()
-        icon.ToolTipText <- "F-Shot"
-        icon.Menu <- buildMenu()
-        icon.Clicked.Add(onTrayClick)
+    /// Tạo và đăng ký tray icon vào ứng dụng. Trả về `Some icon` nếu thành công.
+    /// Bọc khởi tạo trong khối chịu lỗi an toàn: trên Linux không có
+    /// `StatusNotifierWatcher` (GNOME vanilla / tiling WM không bar) không làm crash daemon.
+    member this.CreateAndRegister() : TrayIcon option =
+        try
+            let icon = new TrayIcon()
+            icon.Icon <- createWindowIcon()
+            icon.ToolTipText <- "F-Shot"
+            icon.Menu <- buildMenu()
+            icon.Clicked.Add(onTrayClick)
 
-        let icons = ensureTrayIcons()
-        icons.Add(icon)
-        trayIcon <- Some icon
-        icon
+            let icons = ensureTrayIcons()
+            icons.Add(icon)
+            trayIcon <- Some icon
+            Some icon
+        with ex ->
+            System.Diagnostics.Trace.WriteLine(sprintf "[Tray] StatusNotifierWatcher not detected; daemon continues headless: %s" ex.Message)
+            trayIcon <- None
+            None
 
     /// Làm mới menu (ví dụ sau khi cấu hình hoặc danh sách màn hình thay đổi).
     member this.RefreshMenu() =
@@ -188,8 +200,8 @@ type TrayIconService(application: Application, dispatch: TrayCommand -> unit, in
         member this.Dispose() = this.Dispose()
 
     /// Factory method tạo và đăng ký service.
-    static member Create(application: Application, dispatch: TrayCommand -> unit, ?menuText: TrayMenuText) : TrayIconService =
+    static member Create(application: Application, dispatch: TrayCommand -> unit, screens: IScreenEnumerator, ?menuText: TrayMenuText) : TrayIconService =
         let text = defaultArg menuText TrayMenuText.defaultText
-        let service = new TrayIconService(application, dispatch, text)
+        let service = new TrayIconService(application, dispatch, screens, text)
         service.CreateAndRegister() |> ignore
         service
