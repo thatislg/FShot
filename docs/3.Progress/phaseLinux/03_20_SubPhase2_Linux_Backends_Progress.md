@@ -121,14 +121,14 @@
 > - [06_03_WaylandOverlayAndShortcuts.md](file:///home/lmo1720/LMO-LAB/FShot/docs/2.Design/Phase2/06_Platform_Linux_Wayland/06_03_WaylandOverlayAndShortcuts.md): Điều phối `WaylandMultiMonitorCoordinator` (`FullScreen` per-monitor) và chiến lược phím tắt kép (`GlobalShortcuts` Portal + CLI/D-Bus `org.fshot.FShot`).
 > - [003_SRS.md](file:///home/lmo1720/LMO-LAB/FShot/docs/1.Investigation/Phase1/003_SRS.md): `FR-SYS-015` (DBus interface), `FR-SYS-022` (Wayland portal capture).
 
-- [ ] **PL2.11** Triển khai `DbusConnectionManager` và `PortalRequestExecutor` (`src/FShot.Platform.Linux/Dbus/`).
-  - [ ] Tích hợp gói NuGet `Tmds.DBus.Protocol` vào `FShot.Platform.Linux.fsproj`.
-  - [ ] Triển khai `DbusConnectionManager`: quản lý kết nối Lazy Singleton tới `DBusAddress.Session`, chịu lỗi an toàn khi chạy môi trường không có D-Bus.
-  - [ ] Triển khai `PortalRequestExecutor`:
-    - [ ] Sinh `handle_token` duy nhất (`fshot_req_<guid>`), chuẩn hóa `Connection.UniqueName` (`:1.142` → `1_142`) để tính trước đường dẫn `/org/freedesktop/portal/desktop/request/{sender}/{token}`.
-    - [ ] **Đăng ký match rule lắng nghe signal `org.freedesktop.portal.Request::Response` TRƯỚC khi gửi lời gọi method** để triệt tiêu hoàn toàn lỗi treo race condition trên máy cấu hình mạnh.
-    - [ ] Ánh xạ mã trả về `0u` → `Ok`, `1u` → `Error CaptureError.UserCancelled`, `2u` → `Error CaptureError.CaptureApiNotAvailable`, kèm timeout hủy an toàn.
-  - [ ] Viết unit test kiểm thử quy tắc chuẩn hóa `sender` path và giải mã gói Variant `a{sv}` của Portal.
+- [x] **PL2.11** Triển khai `DbusConnectionManager` và `PortalRequestExecutor` (`src/FShot.Platform.Linux/Dbus/`).
+  - [x] Tích hợp gói NuGet `Tmds.DBus.Protocol` vào `FShot.Platform.Linux.fsproj`.
+  - [x] Triển khai `DbusConnectionManager`: quản lý kết nối Lazy Singleton tới `DBusAddress.Session`, chịu lỗi an toàn khi chạy môi trường không có D-Bus.
+  - [x] Triển khai `PortalRequestExecutor`:
+    - [x] Sinh `handle_token` duy nhất (`fshot_req_<guid>`), chuẩn hóa `Connection.UniqueName` (`:1.142` → `1_142`) để tính trước đường dẫn `/org/freedesktop/portal/desktop/request/{sender}/{token}`.
+    - [x] **Đăng ký match rule lắng nghe signal `org.freedesktop.portal.Request::Response` TRƯỚC khi gửi lời gọi method** để triệt tiêu hoàn toàn lỗi treo race condition trên máy cấu hình mạnh.
+    - [x] Ánh xạ mã trả về `0u` → `Ok`, `1u` → `Error CaptureError.UserCancelled`, `2u` → `Error CaptureError.CaptureApiNotAvailable`, kèm timeout hủy an toàn.
+  - [x] Viết unit test kiểm thử quy tắc chuẩn hóa `sender` path và ánh xạ mã response (5 test).
 
 - [ ] **PL2.12** Triển khai `WaylandPortalCaptureService`, Fallback `grim` và `WaylandScreenSliceMapper` (`src/FShot.Platform.Linux/Wayland/`).
   - [ ] Triển khai `WaylandPortalCaptureService`:

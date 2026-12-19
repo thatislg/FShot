@@ -7,13 +7,39 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="Environment\LinuxSessionDetector.fs" />
+    <Compile Include="Environment\LinuxPackageInfo.fs" />
+    <Compile Include="Paths\LinuxPlatformPaths.fs" />
+    <Compile Include="Lifecycle\UnixSocketSingleInstance.fs" />
+    <Compile Include="Startup\LinuxStartupService.fs" />
+    <Compile Include="FileSystem\LinuxFileExplorerService.fs" />
+    <Compile Include="Notifications\LinuxNotificationService.fs" />
+    <Compile Include="Clipboard\LinuxClipboardService.fs" />
+    <Compile Include="X11\X11ScreenEnumerator.fs" />
+    <Compile Include="X11\X11CaptureService.fs" />
+    <Compile Include="X11\X11GlobalHotkeyService.fs" />
+    <Compile Include="X11\X11OverlayPositioner.fs" />
+    <Compile Include="Dbus\DbusConnectionManager.fs" />
+    <Compile Include="Dbus\PortalRequestExecutor.fs" />
+    <Compile Include="Wayland\WaylandScreenSliceMapper.fs" />
+    <Compile Include="Wayland\GrimFallbackCaptureService.fs" />
+    <Compile Include="Wayland\WaylandPortalCaptureService.fs" />
+    <Compile Include="Wayland\WaylandMultiMonitorCoordinator.fs" />
+    <Compile Include="Wayland\WaylandScreenEnumerator.fs" />
     <Compile Include="LinuxBootstrapStub.fs" />
+    <Compile Include="LinuxPlatformServicesFactory.fs" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\FShot.Core\FShot.Core.fsproj" />
     <ProjectReference Include="..\FShot.Platform.Abstractions\FShot.Platform.Abstractions.fsproj" />
     <ProjectReference Include="..\FShot.Platform.Common\FShot.Platform.Common.fsproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.2" />
+    <PackageReference Include="SkiaSharp" Version="4.152.0" />
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.94.1" />
   </ItemGroup>
 
 </Project>

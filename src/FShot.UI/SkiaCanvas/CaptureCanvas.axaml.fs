@@ -631,6 +631,8 @@ type CaptureCanvas() as this =
     let mutable cachedBitmap: WriteableBitmap option = None
     let mutable overlayState: OverlayState option = None
     let mutable textBox: TextBox option = None
+    // Cờ chặn re-entry: tránh bật chồng nhiều Save dialog khi người dùng bấm Save liên tục (FS0039).
+    let mutable exportInProgress = false
 
     let mutable frameCount = 0
     let mutable lastFpsUpdate = Stopwatch.GetTimestamp()
@@ -852,9 +854,27 @@ type CaptureCanvas() as this =
                 FShotLog.write "[CaptureCanvas] HideTextInput command"
                 this.HideTextInput()
 
+    /// Tìm cửa sổ overlay cha (CaptureOverlayWindow) đang chứa canvas này.
+    /// Dùng để tạm hạ Topmost + ẩn trước khi mở Save dialog trên KDE Wayland (FS0039).
+    member private this.OverlayWindow() : Window option =
+        match TopLevel.GetTopLevel(this) with
+        | :? Window as w -> Some w
+        | _ ->
+            match this.VisualRoot with
+            | :? Window as w -> Some w
+            | _ -> None
+
     /// Thực hiện xuất ảnh: Save mở SaveFileDialog hoặc lưu tức thì, Copy đưa bitmap vào Clipboard.
     /// Chạy async để không block UI thread; sau khi xong dispatch ExportCompleted.
+    /// FS0039: chặn re-entry để không bật chồng nhiều Save dialog khi người dùng bấm liên tục.
     member private this.ExecuteStartExport(target: ExportTarget) =
+        if exportInProgress then
+            FShotLog.write "[CaptureCanvas] Export already in progress; ignoring duplicate Save request"
+        else
+            exportInProgress <- true
+            this.ExecuteStartExportCore(target)
+
+    member private this.ExecuteStartExportCore(target: ExportTarget) =
         let topLevel =
             match this.VisualRoot with
             | :? TopLevel as tl -> Some tl
@@ -920,6 +940,17 @@ type CaptureCanvas() as this =
 
                         | _ ->
                             // Fallback Save As Dialog (FR-OUT-04)
+                            // FS0039: KDE Wayland — hạ Topmost + ẩn tạm overlay để hộp thoại Save nổi lên trên cùng.
+                            let overlayWin = this.OverlayWindow()
+                            let restoreOverlay () =
+                                overlayWin |> Option.iter (fun w ->
+                                    w.Topmost <- true
+                                    w.IsVisible <- true
+                                    w.Activate() |> ignore)
+                            overlayWin |> Option.iter (fun w ->
+                                w.Topmost <- false
+                                w.IsVisible <- false)
+
                             let options = FilePickerSaveOptions()
                             let suggestedName = state.Config.SaveOptions.ResolveFileName(DateTime.Now)
                             options.SuggestedFileName <- suggestedName
@@ -940,6 +971,8 @@ type CaptureCanvas() as this =
                             match file with
                             | null ->
                                 FShotLog.write "[CaptureCanvas] Save cancelled by user"
+                                // FS0039: hủy hộp thoại — hiện lại overlay + vùng chọn cũ để vẽ tiếp.
+                                restoreOverlay ()
                                 this.Dispatch(ExportCompleted false)
                             | f ->
                                 let localPath =
@@ -947,6 +980,8 @@ type CaptureCanvas() as this =
                                     | null | "" ->
                                         if f.Path.IsFile then f.Path.LocalPath else f.Path.ToString()
                                     | p -> p
+                                // FS0039: lưu xong — hiện lại overlay (nếu CloseAfterExport=false) rồi đóng/ở lại theo config.
+                                restoreOverlay ()
                                 afterSave (writeToPath localPath)
 
                     | CopyToClipboard ->
@@ -956,17 +991,23 @@ type CaptureCanvas() as this =
                         let copyResult = PlatformRuntime.current().Clipboard.SetImagePngAsync(pngBytes, None) |> Async.RunSynchronously
                         FShotLog.write (sprintf "[CaptureCanvas] Clipboard copy result: %A" copyResult)
 
-                        // Tự động lưu file sau khi copy nếu SaveAfterCopy (FR-OUT-07).
-                        if state.Config.SaveAfterCopy then
-                            let resolvedPath = state.Config.SaveOptions.ResolveSavePath(state.Config.SaveOptions.Path, defaultFolder, DateTime.Now)
-                            let savedPath = writeToPath resolvedPath
-                            FShotLog.write (sprintf "[CaptureCanvas] Auto-save after copy: %s" savedPath)
-                            if state.Config.CopyPathAfterSave then
-                                PlatformRuntime.current().Clipboard.SetTextAsync(savedPath) |> Async.RunSynchronously |> ignore
+                        match copyResult with
+                        | Error err ->
+                            FShotLog.write (sprintf "[CaptureCanvas] Copy to clipboard FAILED: %A" err)
+                            CaptureCanvasEvents.TriggerExportCompleted(Failed)
+                            this.Dispatch(ExportCompleted false)
+                        | Ok () ->
+                            // Tự động lưu file sau khi copy nếu SaveAfterCopy (FR-OUT-07).
+                            if state.Config.SaveAfterCopy then
+                                let resolvedPath = state.Config.SaveOptions.ResolveSavePath(state.Config.SaveOptions.Path, defaultFolder, DateTime.Now)
+                                let savedPath = writeToPath resolvedPath
+                                FShotLog.write (sprintf "[CaptureCanvas] Auto-save after copy: %s" savedPath)
+                                if state.Config.CopyPathAfterSave then
+                                    PlatformRuntime.current().Clipboard.SetTextAsync(savedPath) |> Async.RunSynchronously |> ignore
 
-                        FShotLog.write "[CaptureCanvas] Copy completed successfully, dispatching ExportCompleted true"
-                        CaptureCanvasEvents.TriggerExportCompleted(Copied)
-                        this.Dispatch(ExportCompleted true)
+                            FShotLog.write "[CaptureCanvas] Copy completed successfully, dispatching ExportCompleted true"
+                            CaptureCanvasEvents.TriggerExportCompleted(Copied)
+                            this.Dispatch(ExportCompleted true)
 
                     | OpenWithDefaultApp _ ->
                         // Mở ảnh bằng ứng dụng mặc định (FR-OUT-11, FR-SH-017).
@@ -992,10 +1033,13 @@ type CaptureCanvas() as this =
                     | _ ->
                         FShotLog.write (sprintf "[CaptureCanvas] Unsupported export target: %A" target)
                         this.Dispatch(ExportCompleted false)
+
+                    exportInProgress <- false
                 with ex ->
                     FShotLog.writeEx "[CaptureCanvas] Export failed" ex
                     CaptureCanvasEvents.TriggerExportCompleted(Failed)
                     this.Dispatch(ExportCompleted false)
+                    exportInProgress <- false
             }
             Async.StartImmediate(runExport)
         | _ ->

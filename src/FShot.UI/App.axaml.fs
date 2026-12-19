@@ -273,8 +273,12 @@ type App() =
                 let pngBytes = data.ToArray()
                 let! copyResult = App.Platform.Clipboard.SetImagePngAsync(pngBytes, None)
                 FShotLog.write (sprintf "[Capture] %s copied to clipboard: %A" label copyResult)
-                notificationService |> Option.iter (fun n ->
-                    n.ShowNotification(CopySuccess, config.ShowDesktopNotification) |> ignore)
+                match copyResult with
+                | Ok () ->
+                    notificationService |> Option.iter (fun n ->
+                        n.ShowNotification(CopySuccess, config.ShowDesktopNotification) |> ignore)
+                | Error err ->
+                    FShotLog.write (sprintf "[Capture] %s copy to clipboard FAILED: %A" label err)
         }
 
     /// Chụp headless một màn hình (không qua overlay) từ tray menu.

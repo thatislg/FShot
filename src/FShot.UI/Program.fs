@@ -272,7 +272,7 @@ module Program =
 #if WINDOWS
         App.Platform <- Win32PlatformServices.create(new AvaloniaNotificationService())
 #else
-        App.Platform <- LinuxBootstrapStub.create(new AvaloniaNotificationService())
+        App.Platform <- LinuxPlatformServicesFactory.create(new AvaloniaNotificationService())
 #endif
         FShotLog.initialize(App.Platform.Paths.LogDir)
 
