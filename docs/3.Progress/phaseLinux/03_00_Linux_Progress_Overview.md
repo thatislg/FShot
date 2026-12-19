@@ -1,8 +1,8 @@
 # F-Shot Linux — Master Progress Tracking
 
 - **Cập nhật gần nhất:** 2026-12-19
-- **Tiến độ tổng quan:** `[ 9 / 30 ] Tasks thực thi hoàn thành (30%)` *(Giai đoạn Nghiên cứu & Thiết kế chi tiết 20 tài liệu tại `docs/2.Design/Phase2` đã hoàn thành 100%)*
-- **Mục tiêu hiện tại:** Bắt đầu **Sub-Phase 2 (Milestones P2.M03 – P2.M05)** — Linux Core, X11 & Wayland Backends (XDG, Unix Socket IPC, Clipboard, Notifications, `XShm`/`XRandR`/`XGrabKey`, D-Bus Portal).
+- **Tiến độ tổng quan:** `[ 22 / 30 ] Tasks thực thi hoàn thành (73%)` *(Giai đoạn Nghiên cứu & Thiết kế chi tiết 20 tài liệu tại `docs/2.Design/Phase2` đã hoàn thành 100%)*
+- **Mục tiêu hiện tại:** Đóng nốt Sub-Phase 2 — còn **PL2.14** (`WaylandPortalHotkeyService` + D-Bus service `org.fshot.FShot`).
 
 ---
 
@@ -12,7 +12,7 @@
 | :--- | :---: | :--- | :---: | :---: | :--- |
 | **Chuẩn bị: Investigation & Design** | — | Phân tích phần chung/riêng, kiến trúc X11/Wayland, 7 cụm thiết kế (20 file) | **DONE** | **20 / 20 (100%)** | [2.Design/Phase2](file:///home/lmo1720/LMO-LAB/FShot/docs/2.Design/Phase2) |
 | **Sub-Phase 1: Cross-Platform Foundation & UI** | `P2.M01` – `P2.M02` | Tách `Abstractions` & `Common`, Adapter Win32, Multi-target `FShot.UI`, `dotnet test` xanh trên Linux | **DONE** | 9 / 9 (100%) | [03_10_SubPhase1_Abstraction_And_UI_Progress.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_10_SubPhase1_Abstraction_And_UI_Progress.md) |
-| **Sub-Phase 2: Linux Core, X11 & Wayland Backends** | `P2.M03` – `P2.M05` | XDG, Unix Socket IPC, Clipboard, Notifications, X11 (`XShm`/`XRandR`/`XGrabKey`), Wayland (`Tmds.DBus.Protocol` Portal & Multi-Window) | **PENDING** | 0 / 14 (0%) | [03_20_SubPhase2_Linux_Backends_Progress.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_20_SubPhase2_Linux_Backends_Progress.md) |
+| **Sub-Phase 2: Linux Core, X11 & Wayland Backends** | `P2.M03` – `P2.M05` | XDG, Unix Socket IPC, Clipboard, Notifications, X11 (`XShm`/`XRandR`/`XGrabKey`), Wayland (`Tmds.DBus.Protocol` Portal & Multi-Window) | **IN PROGRESS** | 13 / 14 (93%) — còn PL2.14 | [03_20_SubPhase2_Linux_Backends_Progress.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_20_SubPhase2_Linux_Backends_Progress.md) |
 | **Sub-Phase 3: Packaging, CI/CD & Flathub Store** | `P2.M06` | `.desktop`, AppStream MetaInfo, AppImage, `.deb`, CI `Xvfb`, Flatpak Sandbox & phát hành lên Flathub | **PENDING** | 0 / 7 (0%) | [03_30_SubPhase3_Linux_Packaging_And_Store_Progress.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_30_SubPhase3_Linux_Packaging_And_Store_Progress.md) |
 
 > **Quy ước tổ chức báo cáo thực thi:** giống như `phaseWindows`, mỗi khi hoàn thành một Task hoặc đóng một Epic, báo cáo chi tiết được lưu vào thư mục con tương ứng:
@@ -55,19 +55,19 @@
 - [ ] **PL1.09** Thích ứng UI/UX đa nền tảng (`SettingsWindow`, `AboutWindow`, CJK font fallback Skia) & đưa toàn bộ `dotnet test FShot.Linux.slnf` chạy xanh 100% trên Linux.
 
 ### Sub-Phase 2: Linux Core, X11 & Wayland Backends (`03_20`)
-- [ ] **PL2.01** Triển khai `LinuxSessionDetector` (ưu tiên Wayland trước X11 chống bẫy XWayland, nhận diện DE) và `LinuxPackageInfo`.
-- [ ] **PL2.02** Triển khai `LinuxPlatformPaths` chuẩn XDG Base Directory và bộ phân tích `user-dirs.dirs` (`XDG_PICTURES_DIR`).
-- [ ] **PL2.03** Triển khai `UnixSocketSingleInstanceService` (`$XDG_RUNTIME_DIR/fshot/fshot.sock`, quyền `0600`, tự phục hồi stale socket sau crash).
-- [ ] **PL2.04** Triển khai `LinuxStartupService` (XDG Autostart `.desktop` hỗ trợ đúng `$APPIMAGE` + Flatpak `org.freedesktop.portal.Background`).
-- [ ] **PL2.05** Triển khai `LinuxFileExplorerService` (D-Bus `org.freedesktop.FileManager1.ShowItems` highlight file + fallback `xdg-open`).
-- [ ] **PL2.06** Triển khai `LinuxNotificationService` (D-Bus `org.freedesktop.Notifications` kèm click action + fallback `NotificationWindow`).
-- [ ] **PL2.07** Triển khai `LinuxClipboardService` hai chế độ (Daemon Avalonia `IClipboard` Selection Owner + one-shot CLI `wl-copy` / `xclip`).
-- [ ] **PL2.08** Triển khai `X11ScreenEnumerator` (`libXrandr.so.2` RandR 1.5 `XRRGetMonitors` + quy đổi DPI `Xft.dpi` / scaling).
-- [ ] **PL2.09** Triển khai `X11CaptureService` (`XShmGetImage` tốc độ cao + fallback `XGetImage`, chuẩn hóa Alpha `0xFF`, dọn dẹp chặt `IPC_RMID`).
-- [ ] **PL2.10** Triển khai `X11GlobalHotkeyService` (`XGrabKey` 4 tổ hợp `CapsLock`/`NumLock`, bẫy lỗi `BadAccess`, wake-up pipe) & `X11OverlayWindowPositioner`.
-- [ ] **PL2.11** Triển khai hạ tầng D-Bus `DbusConnectionManager` và `PortalRequestExecutor` (`Tmds.DBus.Protocol`, đăng ký signal `Response` trước khi gọi method).
-- [ ] **PL2.12** Triển khai `WaylandPortalCaptureService` (`org.freedesktop.portal.Screenshot`, xóa file URI tạm, fallback `grim` cho wlroots) & `WaylandScreenSliceMapper` Mixed-DPI.
-- [ ] **PL2.13** Triển khai `WaylandMultiMonitorCoordinator` (điều phối N cửa sổ `FullScreen` đồng bộ freeze-frame trên Wayland).
+- [x] **PL2.01** Triển khai `LinuxSessionDetector` (ưu tiên Wayland trước X11 chống bẫy XWayland, nhận diện DE) và `LinuxPackageInfo`.
+- [x] **PL2.02** Triển khai `LinuxPlatformPaths` chuẩn XDG Base Directory và bộ phân tích `user-dirs.dirs` (`XDG_PICTURES_DIR`).
+- [x] **PL2.03** Triển khai `UnixSocketSingleInstanceService` (`$XDG_RUNTIME_DIR/fshot/fshot.sock`, quyền `0600`, tự phục hồi stale socket sau crash).
+- [x] **PL2.04** Triển khai `LinuxStartupService` (XDG Autostart `.desktop` hỗ trợ đúng `$APPIMAGE` + Flatpak `org.freedesktop.portal.Background`).
+- [x] **PL2.05** Triển khai `LinuxFileExplorerService` (D-Bus `org.freedesktop.FileManager1.ShowItems` highlight file + fallback `xdg-open`).
+- [x] **PL2.06** Triển khai `LinuxNotificationService` (D-Bus `org.freedesktop.Notifications` kèm click action + fallback `NotificationWindow`).
+- [x] **PL2.07** Triển khai `LinuxClipboardService` hai chế độ (Daemon Avalonia `IClipboard` Selection Owner + one-shot CLI `wl-copy` / `xclip`).
+- [x] **PL2.08** Triển khai `X11ScreenEnumerator` (`libXrandr.so.2` RandR 1.5 `XRRGetMonitors` + quy đổi DPI `Xft.dpi` / scaling).
+- [x] **PL2.09** Triển khai `X11CaptureService` (`XShmGetImage` tốc độ cao + fallback `XGetImage`, chuẩn hóa Alpha `0xFF`, dọn dẹp chặt `IPC_RMID`).
+- [x] **PL2.10** Triển khai `X11GlobalHotkeyService` (`XGrabKey` 4 tổ hợp `CapsLock`/`NumLock`, bẫy lỗi `BadAccess`, wake-up pipe) & `X11OverlayWindowPositioner`.
+- [x] **PL2.11** Triển khai hạ tầng D-Bus `DbusConnectionManager` và `PortalRequestExecutor` (`Tmds.DBus.Protocol`, đăng ký signal `Response` trước khi gọi method).
+- [x] **PL2.12** Triển khai `WaylandPortalCaptureService` (`org.freedesktop.portal.Screenshot`, xóa file URI tạm, fallback `grim` cho wlroots) & `WaylandScreenSliceMapper` Mixed-DPI.
+- [x] **PL2.13** Triển khai `WaylandMultiMonitorCoordinator` (phần logic thuần — điều phối N cửa sổ `FullScreen` đồng bộ freeze-frame trên Wayland; phần UI tạm hoãn).
 - [ ] **PL2.14** Triển khai `WaylandPortalHotkeyService` (`org.freedesktop.portal.GlobalShortcuts`) kết hợp D-Bus service `org.fshot.FShot` & CLI trigger.
 
 ### Sub-Phase 3: Packaging, CI/CD & Flathub Store (`03_30`)

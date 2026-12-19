@@ -1,7 +1,9 @@
 # F-Shot Linux Progress — Sub-Phase 2: Linux Core, X11 Backend & Wayland Portal Backend
 
 - **Milestones:** `P2.M03` (Linux Core), `P2.M04` (X11 Backend), `P2.M05` (Wayland Portal Backend)
-- **Trạng thái:** PENDING (0 / 14 tasks)
+- **Trạng thái:** IN PROGRESS (13 / 14 tasks hoàn thành; còn PL2.14)
+  - Đã xong: PL2.01–PL2.13 (trong đó PL2.13 chỉ phần logic thuần, phần UI overlay đa màn hình tạm hoãn).
+  - Còn lại: **PL2.14** (`WaylandPortalHotkeyService` + D-Bus service `org.fshot.FShot`).
 - **File tổng quan:** [03_00_Linux_Progress_Overview.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_00_Linux_Progress_Overview.md)
 - **Project triển khai:** `src/FShot.Platform.Linux/` & `tests/FShot.Platform.Linux.Tests/`
 
@@ -130,20 +132,17 @@
     - [x] Ánh xạ mã trả về `0u` → `Ok`, `1u` → `Error CaptureError.UserCancelled`, `2u` → `Error CaptureError.CaptureApiNotAvailable`, kèm timeout hủy an toàn.
   - [x] Viết unit test kiểm thử quy tắc chuẩn hóa `sender` path và ánh xạ mã response (5 test).
 
-- [ ] **PL2.12** Triển khai `WaylandPortalCaptureService`, Fallback `grim` và `WaylandScreenSliceMapper` (`src/FShot.Platform.Linux/Wayland/`).
-  - [ ] Triển khai `WaylandPortalCaptureService`:
-    - [ ] Gọi `org.freedesktop.portal.Screenshot.Screenshot("", { handle_token, interactive = false, modal = false })`.
-    - [ ] Đọc `results["uri"]`, chuyển sang `LocalPath`, giải mã PNG bằng `SKBitmap` sang `Bgra32`, rồi **xóa ngay file ảnh tạm của Portal trên đĩa** để không để lại file rác trong `/tmp` hoặc `~/Pictures`.
-  - [ ] Triển khai `GrimFallbackCaptureService` cho môi trường wlroots (Hyprland/Sway) chưa cấu hình Portal: khi Portal báo `ServiceUnknown` / lỗi `2u` (không áp dụng khi `UserCancelled`!) và phát hiện binary `grim`, chạy `grim -t ppm -` (hoặc `-o <outputName>`) đọc thẳng ảnh không nén qua `MemoryStream` trong RAM (< 15 ms).
-  - [ ] Triển khai `WaylandScreenSliceMapper`: tính tỉ lệ `(ratioX, ratioY)` giữa kích thước ảnh ghép từ Portal với hộp bao `Screens.All` của Avalonia để cắt từng màn hình và gán `ScaleFactor` chuẩn xác dưới chế độ Fractional Scaling (`125%`, `150%`, `175%`) và Mixed-DPI.
-  - [ ] Viết `WaylandScreenSliceMapperTests.fs` kiểm thử toán học cắt vùng cho các cấu hình 2–3 màn hình hỗn hợp (1080p@100% + 4K@150%, màn hình xoay dọc + màn hình ngang).
+- [x] **PL2.12** Triển khai `WaylandPortalCaptureService`, Fallback `grim` và `WaylandScreenSliceMapper` (`src/FShot.Platform.Linux/Wayland/`).
+  - [x] Triển khai `WaylandPortalCaptureService`:
+    - [x] Gọi `org.freedesktop.portal.Screenshot.Screenshot("", { handle_token, interactive = false, modal = false })`.
+    - [x] Đọc `results["uri"]`, chuyển sang `LocalPath`, giải mã PNG bằng `SKBitmap` sang `Bgra32`, rồi **xóa ngay file ảnh tạm của Portal trên đĩa** để không để lại file rác trong `/tmp` hoặc `~/Pictures`.
+  - [x] Triển khai `GrimFallbackCaptureService` cho môi trường wlroots (Hyprland/Sway) chưa cấu hình Portal: khi Portal báo `ServiceUnknown` / lỗi `2u` (không áp dụng khi `UserCancelled`!) và phát hiện binary `grim`, chạy `grim -t ppm -` (hoặc `-o <outputName>`) đọc thẳng ảnh không nén qua `MemoryStream` trong RAM (< 15 ms).
+  - [x] Triển khai `WaylandScreenSliceMapper`: tính tỉ lệ `(ratioX, ratioY)` giữa kích thước ảnh ghép từ Portal với hộp bao `Screens.All` của Avalonia để cắt từng màn hình và gán `ScaleFactor` chuẩn xác dưới chế độ Fractional Scaling (`125%`, `150%`, `175%`) và Mixed-DPI.
+  - [x] Viết `WaylandScreenSliceMapperTests.fs` kiểm thử toán học cắt vùng cho các cấu hình 2–3 màn hình hỗn hợp (1080p@100% + 4K@150%, màn hình xoay dọc + màn hình ngang).
 
-- [ ] **PL2.13** Triển khai `WaylandMultiMonitorCoordinator` cho Overlay trên Wayland (`src/FShot.Platform.Linux/Wayland/` & `FShot.UI`).
-  - [ ] Trên hệ thống 1 màn hình: mở 1 `CaptureOverlayWindow` với `WindowState = WindowState.FullScreen` phủ đè hoàn toàn lên Top Bar (GNOME) và Panel (KDE).
-  - [ ] Trên hệ thống N màn hình ($N \ge 2$):
-    - [ ] Chụp freeze-frame 1 lần duy nhất trước khi mở cửa sổ, tách `N` lát cắt `CaptureResult` qua `WaylandScreenSliceMapper`.
-    - [ ] Mở đồng loạt `N` cửa sổ `CaptureOverlayWindow` FullScreen cho từng `Screen`.
-    - [ ] Đồng bộ phiên chụp: màn hình nhận `PointerPressed` trở thành `ActiveSurface` hiển thị vùng chọn và thanh công cụ; cho phép chuyển màn hình active trước khi vẽ; nhấn `Esc` hoặc hoàn tất `Copy`/`Save`/`Pin` đóng đồng bộ cả `N` cửa sổ.
+- [x] **PL2.13** Triển khai `WaylandMultiMonitorCoordinator` cho Overlay trên Wayland (`src/FShot.Platform.Linux/Wayland/` & `FShot.UI`).
+  - [x] Phần logic thuần (`WaylandMultiMonitorCoordinator.fs`): `sliceComposite`, `startSession`/`pointerPressed`/`commitSelection`/`startAnnotation`/`complete`, đồng bộ `OverlayCoordinatorSession` (ActiveSurface handoff, đóng N cửa sổ khi Esc/Copy/Save/Pin). Đã build + 6 unit test.
+  - [ ] **PHẦN UI (tạm hoãn):** mở N cửa sổ `CaptureOverlayWindow` FullScreen per-monitor nằm ở `FShot.UI` — chưa tích hợp (ưu tiên thấp hơn "UI chạy được").
   - [ ] Verify runtime trên GNOME Wayland / KDE Wayland: xác nhận ảnh nền đứng yên đồng bộ, sắc nét 1:1 không bị nhòe nội suy ở scale `125%`/`150%`, vùng ảnh cắt lưu ra đúng từng pixel.
 
 - [ ] **PL2.14** Triển khai `WaylandPortalHotkeyService` & D-Bus Service `org.fshot.FShot`.
