@@ -1,8 +1,8 @@
 # RESUME STATE — F-Shot Linux (Phase 2) — Agent session snapshot
 
 > File này ghi trạng thái chính xác để agent ở **session mới** tiếp tục ngay mà không cần đọc lại toàn bộ context.
-> Ngày: 2026-12-20 (session sau 03_08 — **PL2.14 đã hoàn thành code + build + test + verify runtime**).
-> **ƯU TIÊN HIỆN TẠI:** Sub-Phase 2 hoàn thành (14/14 task, đã verify runtime). Còn lại: bấm phím Print thủ công để xác nhận signal `Activated` + phần UI `WaylandMultiMonitorCoordinator` (tạm hoãn).
+> Ngày: 2026-12-20 (session sau 03_08 — **PL2.14 đã hoàn thành code + build + test + verify runtime; đã commit `26b46f9`**).
+> **ƯU TIÊN HIỆN TẠI:** Sub-Phase 2 code+runtime DONE (14/14). Còn lại: (a) bấm phím Print thủ công để xác nhận signal `Activated` — đang **bị Flameshot (flatpak) chiếm Print**, (b) phần UI `WaylandMultiMonitorCoordinator` (tạm hoãn). Sub-Phase 3 (`03_30`) vẫn PENDING.
 
 ---
 
@@ -62,10 +62,18 @@
    - Root cause hang: handshake portal chạy **synchronously trên Avalonia UI thread** (`WatchSignalAsync`/`CallMethodAsync` qua `GetAwaiter().GetResult()`) bắt `SynchronizationContext` → deadlock async-over-sync (không có log `[Hotkey]`). **Fix:** bọc `startInternal` trong `Task.Run(...)` (threadpool, không có `SynchronizationContext`) — xem `WaylandPortalHotkeyService.fs`.
    - Log `[Hotkey] Global hotkey delegated to desktop portal` xuất hiện; FShot session đăng ký trên portal (`/org/freedesktop/portal/desktop/session/1_424/fshot_session_…`).
    - `org.fshot.FShot` có trên session bus; `gdbus … org.fshot.FShot.GuiCapture` trả `()` và overlay mở.
-   - ⚠️ **Chưa bấm phím Print thủ công** để xác nhận signal `Activated` → `onTriggered` (cần thao tác tay trên DE).
-2. ~~Wire D-Bus → App handler~~ **ĐÃ XONG**: `App.HandleDbusCommand` (instance + static) ánh xạ tên method → overlay/capture/settings/launcher; `Program.fs` gọi `LinuxPlatformServicesFactory.setCommandHandler`. Build ✅ 0 error, test ✅ 61/61.
-3. **PL2.13 phần UI (tạm hoãn):** mở N cửa sổ `CaptureOverlayWindow` FullScreen per-monitor (tích hợp `WaylandMultiMonitorCoordinator` vào `FShot.UI`).
-4. ✅ Cập nhật checklist (item runtime PL2.14 trong `03_20_...md` đã đánh dấu).
+
+2. ⚠️ **Chưa bấm phím Print thủ công** — bị **Flameshot (flatpak 15.0.0) chiếm giữ**. Chi tiết:
+   - `~/.config/kglobalshortcutsrc` ghi `[org.flameshot.Flameshot.desktop] Capture=Print` → KDE chưa thể tự gán Print cho FShot.
+   - Khi FShot chạy `BindShortcuts` với `preferred_trigger=Print`, KDE mở **System Settings → Shortcuts** (`systemsettings kcm_keys`) để xin người dùng cấp phép (cơ chế bình thường của `GlobalShortcuts` portal trên Wayland — KHÔNG phải lỗi code).
+   - **Cách xử lý:** trong cửa sổ Shortcuts đó, xóa/bỏ Print khỏi Flameshot và gán cho F-Shot (hoặc `flatpak uninstall org.flameshot.Flameshot` nếu không dùng).
+   - ⚠️ **Quan trọng (chưa xong, thuộc Sub-Phase 3):** FShot đang chạy dạng binary thô, **chưa có file `.desktop` / app_id** (`PL3.01`/`PL3.02` PENDING). KDE GlobalShortcuts nhận diện app qua app_id `org.fshot.FShot` + file `.desktop` trùng khớp — thiếu chúng thì binding Print → FShot **không lưu bền** qua lần đăng nhập. Cần hoàn thành `.desktop`/AppStream ở Sub-Phase 3.
+
+3. ~~Wire D-Bus → App handler~~ **ĐÃ XONG**: `App.HandleDbusCommand` (instance + static) ánh xạ tên method → overlay/capture/settings/launcher; `Program.fs` gọi `LinuxPlatformServicesFactory.setCommandHandler`. Build ✅ 0 error, test ✅ 61/61.
+4. **PL2.13 phần UI (tạm hoãn):** mở N cửa sổ `CaptureOverlayWindow` FullScreen per-monitor (tích hợp `WaylandMultiMonitorCoordinator` vào `FShot.UI`).
+5. ✅ Cập nhật checklist (item runtime PL2.14 trong `03_20_...md` đã đánh dấu).
+
+> **Commit:** `26b46f9` đã commit 13 file (PL2.14). Resume này + phát hiện xung đột Print sẽ commit riêng.
 
 ---
 
