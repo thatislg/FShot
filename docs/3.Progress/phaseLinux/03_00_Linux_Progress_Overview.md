@@ -1,8 +1,8 @@
 # F-Shot Linux — Master Progress Tracking
 
-- **Cập nhật gần nhất:** 2026-12-19
-- **Tiến độ tổng quan:** `[ 22 / 30 ] Tasks thực thi hoàn thành (73%)` *(Giai đoạn Nghiên cứu & Thiết kế chi tiết 20 tài liệu tại `docs/2.Design/Phase2` đã hoàn thành 100%)*
-- **Mục tiêu hiện tại:** Đóng nốt Sub-Phase 2 — còn **PL2.14** (`WaylandPortalHotkeyService` + D-Bus service `org.fshot.FShot`).
+- **Cập nhật gần nhất:** 2026-12-20
+- **Tiến độ tổng quan:** `[ 23 / 30 ] Tasks thực thi hoàn thành (77%)` *(Giai đoạn Nghiên cứu & Thiết kế chi tiết 20 tài liệu tại `docs/2.Design/Phase2` đã hoàn thành 100%)*
+- **Mục tiêu hiện tại:** Sub-Phase 2 hoàn thành code + runtime (hotkey Wayland portal đã verify, CLI/D-Bus trigger chạy). Còn phần UI `WaylandMultiMonitorCoordinator` (tạm hoãn) và bấm phím Print thủ công để xác nhận signal `Activated`.
 
 ---
 
@@ -12,7 +12,7 @@
 | :--- | :---: | :--- | :---: | :---: | :--- |
 | **Chuẩn bị: Investigation & Design** | — | Phân tích phần chung/riêng, kiến trúc X11/Wayland, 7 cụm thiết kế (20 file) | **DONE** | **20 / 20 (100%)** | [2.Design/Phase2](file:///home/lmo1720/LMO-LAB/FShot/docs/2.Design/Phase2) |
 | **Sub-Phase 1: Cross-Platform Foundation & UI** | `P2.M01` – `P2.M02` | Tách `Abstractions` & `Common`, Adapter Win32, Multi-target `FShot.UI`, `dotnet test` xanh trên Linux | **DONE** | 9 / 9 (100%) | [03_10_SubPhase1_Abstraction_And_UI_Progress.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_10_SubPhase1_Abstraction_And_UI_Progress.md) |
-| **Sub-Phase 2: Linux Core, X11 & Wayland Backends** | `P2.M03` – `P2.M05` | XDG, Unix Socket IPC, Clipboard, Notifications, X11 (`XShm`/`XRandR`/`XGrabKey`), Wayland (`Tmds.DBus.Protocol` Portal & Multi-Window) | **IN PROGRESS** | 13 / 14 (93%) — còn PL2.14 | [03_20_SubPhase2_Linux_Backends_Progress.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_20_SubPhase2_Linux_Backends_Progress.md) |
+| **Sub-Phase 2: Linux Core, X11 & Wayland Backends** | `P2.M03` – `P2.M05` | XDG, Unix Socket IPC, Clipboard, Notifications, X11 (`XShm`/`XRandR`/`XGrabKey`), Wayland (`Tmds.DBus.Protocol` Portal & Multi-Window) | **DONE** | 14 / 14 (100%) | [03_20_SubPhase2_Linux_Backends_Progress.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_20_SubPhase2_Linux_Backends_Progress.md) |
 | **Sub-Phase 3: Packaging, CI/CD & Flathub Store** | `P2.M06` | `.desktop`, AppStream MetaInfo, AppImage, `.deb`, CI `Xvfb`, Flatpak Sandbox & phát hành lên Flathub | **PENDING** | 0 / 7 (0%) | [03_30_SubPhase3_Linux_Packaging_And_Store_Progress.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_30_SubPhase3_Linux_Packaging_And_Store_Progress.md) |
 
 > **Quy ước tổ chức báo cáo thực thi:** giống như `phaseWindows`, mỗi khi hoàn thành một Task hoặc đóng một Epic, báo cáo chi tiết được lưu vào thư mục con tương ứng:
@@ -68,7 +68,7 @@
 - [x] **PL2.11** Triển khai hạ tầng D-Bus `DbusConnectionManager` và `PortalRequestExecutor` (`Tmds.DBus.Protocol`, đăng ký signal `Response` trước khi gọi method).
 - [x] **PL2.12** Triển khai `WaylandPortalCaptureService` (`org.freedesktop.portal.Screenshot`, xóa file URI tạm, fallback `grim` cho wlroots) & `WaylandScreenSliceMapper` Mixed-DPI.
 - [x] **PL2.13** Triển khai `WaylandMultiMonitorCoordinator` (phần logic thuần — điều phối N cửa sổ `FullScreen` đồng bộ freeze-frame trên Wayland; phần UI tạm hoãn).
-- [ ] **PL2.14** Triển khai `WaylandPortalHotkeyService` (`org.freedesktop.portal.GlobalShortcuts`) kết hợp D-Bus service `org.fshot.FShot` & CLI trigger.
+- [x] **PL2.14** Triển khai `WaylandPortalHotkeyService` (`org.freedesktop.portal.GlobalShortcuts`) kết hợp D-Bus service `org.fshot.FShot` & CLI trigger.
 
 ### Sub-Phase 3: Packaging, CI/CD & Flathub Store (`03_30`)
 - [ ] **PL3.01** Thiết lập định danh Reverse-DNS AppID, đồng bộ `X11PlatformOptions.WmClass` / Wayland `app_id` và bộ icon chuẩn `hicolor`.

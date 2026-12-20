@@ -21,11 +21,13 @@
     <Compile Include="X11\X11OverlayPositioner.fs" />
     <Compile Include="Dbus\DbusConnectionManager.fs" />
     <Compile Include="Dbus\PortalRequestExecutor.fs" />
+    <Compile Include="Dbus\FShotDbusService.fs" />
     <Compile Include="Wayland\WaylandScreenSliceMapper.fs" />
     <Compile Include="Wayland\GrimFallbackCaptureService.fs" />
     <Compile Include="Wayland\WaylandPortalCaptureService.fs" />
     <Compile Include="Wayland\WaylandMultiMonitorCoordinator.fs" />
     <Compile Include="Wayland\WaylandScreenEnumerator.fs" />
+    <Compile Include="Wayland\WaylandPortalHotkeyService.fs" />
     <Compile Include="LinuxBootstrapStub.fs" />
     <Compile Include="LinuxPlatformServicesFactory.fs" />
   </ItemGroup>

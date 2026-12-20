@@ -40,6 +40,9 @@ type PortalRequestArgs =
     | Options of Dictionary<string, VariantValue>
     /// Tham số `s` (parent_window) rồi `a{sv}` (options).
     | ParentWindowAndOptions of string * Dictionary<string, VariantValue>
+    /// `session_handle` (`o`) + danh sách `(shortcut_id, a{sv})` kiểu `a(sa{sv})` + `parent_window` (`s`) + options (`a{sv}`).
+    /// Dùng cho `org.freedesktop.portal.GlobalShortcuts.BindShortcuts`.
+    | SessionShortcutsAndOptions of string * (string * Dictionary<string, VariantValue>) list * string * Dictionary<string, VariantValue>
 
 /// Thực thi request/response 2 pha của `org.freedesktop.portal.Desktop` chống race condition:
 /// đăng ký lắng nghe signal `Request::Response` TRƯỚC khi gọi method (tính trước expectedPath).
@@ -87,6 +90,17 @@ type PortalRequestExecutor(connection: DBusConnection) =
             writer.WriteDictionary(opts)
         | ParentWindowAndOptions (parentWindow, opts) ->
             opts["handle_token"] <- VariantValue.String(token)
+            writer.WriteString(parentWindow)
+            writer.WriteDictionary(opts)
+        | SessionShortcutsAndOptions (session, shortcuts, parentWindow, opts) ->
+            opts["handle_token"] <- VariantValue.String(token)
+            writer.WriteObjectPath(session)
+            let arrayStart = writer.WriteArrayStart(DBusType.Struct)
+            for (id, dict) in shortcuts do
+                writer.WriteStructureStart()
+                writer.WriteString(id)
+                writer.WriteDictionary(dict)
+            writer.WriteArrayEnd(arrayStart)
             writer.WriteString(parentWindow)
             writer.WriteDictionary(opts)
         let message = writer.CreateMessage()

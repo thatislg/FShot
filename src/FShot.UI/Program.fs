@@ -273,6 +273,11 @@ module Program =
         App.Platform <- Win32PlatformServices.create(new AvaloniaNotificationService())
 #else
         App.Platform <- LinuxPlatformServicesFactory.create(new AvaloniaNotificationService())
+        // Nối lệnh D-Bus `org.fshot.FShot` (GuiCapture/FullScreenCapture/OpenConfig/OpenLauncher)
+        // tới App (FR-SYS-015). `dispatchCommand` trong factory đã marshal sang UI thread, nên
+        // handler ở đây chỉ cần chuyển tên method cho App.HandleDbusCommand.
+        LinuxPlatformServicesFactory.setCommandHandler (fun cmd ->
+            App.HandleDbusCommand(FShot.Platform.Linux.Dbus.FShotDbusProtocol.commandName cmd))
 #endif
         FShotLog.initialize(App.Platform.Paths.LogDir)
 

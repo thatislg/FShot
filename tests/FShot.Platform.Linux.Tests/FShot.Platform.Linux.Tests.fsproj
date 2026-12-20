@@ -16,6 +16,8 @@
     <Compile Include="WaylandScreenSliceMapperTests.fs" />
     <Compile Include="WaylandMultiMonitorCoordinatorTests.fs" />
     <Compile Include="WaylandScreenEnumeratorTests.fs" />
+    <Compile Include="WaylandPortalHotkeyServiceTests.fs" />
+    <Compile Include="FShotDbusServiceTests.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 

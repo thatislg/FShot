@@ -1,5 +1,6 @@
 namespace FShot.Platform.Linux
 
+open System
 open Avalonia
 open Avalonia.Controls.ApplicationLifetimes
 open FShot.Core.Domain
@@ -50,15 +51,23 @@ module LinuxPlatformServicesFactory =
         with _ ->
             None
 
-    /// Phím tắt no-op tạm cho Wayland — chưa có GlobalShortcuts Portal / D-Bus service (PL2.14).
-    type private NoopHotkeys() =
-        interface IGlobalHotkeyService with
-            member _.Start(_, _) =
-                HotkeyRegistrationStatus.UnsupportedByEnvironment "Wayland hotkey chưa triển khai (PL2.14)"
-            member _.UpdateBindings(_) =
-                HotkeyRegistrationStatus.UnsupportedByEnvironment "Wayland hotkey chưa triển khai (PL2.14)"
-            member _.Stop() = ()
-            member _.Dispose() = ()
+    /// Cầu nối lệnh từ D-Bus service `org.fshot.FShot` sang tầng UI.
+    /// `App` đăng ký handler (marshal + dispatch sang cửa sổ/capture) khi khởi động; mặc định no-op
+    /// (daemon chạy Headless/CI không có UI vẫn an toàn). Xem 06_03_WaylandOverlayAndShortcuts.md, mục 2.2.
+    let mutable private commandHandler: (FShotDbusProtocol.Command -> unit) option = None
+
+    /// `App` gọi để gắn handler xử lý lệnh D-Bus (marshal sang UI thread bên trong App).
+    let setCommandHandler (f: FShotDbusProtocol.Command -> unit) =
+        commandHandler <- Some f
+
+    /// Dispatch lệnh D-Bus sang UI thread; no-op khi chưa có handler.
+    let dispatchCommand (cmd: FShotDbusProtocol.Command) =
+        match commandHandler with
+        | Some f ->
+            try
+                Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(Action(fun () -> f cmd)) |> ignore
+            with _ -> ()
+        | None -> ()
 
     let create (notifications: INotificationService) : PlatformServices =
         let displayServer = LinuxSessionDetector.detect().DisplayServer
@@ -95,14 +104,25 @@ module LinuxPlatformServicesFactory =
             let screens = WaylandScreenEnumerator() :> IScreenEnumerator
             let paths = LinuxPlatformPaths() :> IPlatformPaths
             let packageInfo = LinuxPackageInfo() :> IPackageInfo
-            // Wire tối thiểu: Portal Screenshot (kèm grim fallback) + overlay no-op FullScreen + hotkey no-op.
-            // WaylandScreenEnumerator (Avalonia IScreenImpl) cung cấp thông tin màn hình cho slice/crop.
+            // Wire Wayland: Portal Screenshot (kèm grim fallback) + GlobalShortcuts Portal hotkey (PL2.14)
+            // + D-Bus service `org.fshot.FShot`. WaylandScreenEnumerator (Avalonia IScreenImpl) cung cấp
+            // thông tin màn hình cho slice/crop.
+            let connection = DbusConnectionManager.getConnection ()
+
             let captureService : ICaptureService =
                 let grim = new GrimFallbackCaptureService(screens)
-                match DbusConnectionManager.getConnection () with
-                | Ok connection ->
-                    new WaylandPortalCaptureService(screens, connection, Some(grim :> ICaptureService)) :> ICaptureService
+                match connection with
+                | Ok conn ->
+                    new WaylandPortalCaptureService(screens, conn, Some(grim :> ICaptureService)) :> ICaptureService
                 | Error _ -> grim :> ICaptureService
+
+            // Phím tắt toàn cục qua `org.freedesktop.portal.GlobalShortcuts` (DelegatedToDesktopPortal).
+            let hotkeys = new WaylandPortalHotkeyService() :> IGlobalHotkeyService
+
+            // D-Bus service `org.fshot.FShot` (FR-SYS-015): best-effort, không làm crash daemon khi thiếu bus.
+            match connection with
+            | Ok conn -> (new FShotDbusService(dispatchCommand)).Start(conn) |> ignore
+            | Error _ -> ()
             {
               Capabilities =
                 {
@@ -118,7 +138,7 @@ module LinuxPlatformServicesFactory =
               Screens = screens
               Capture = captureService
               Clipboard = LinuxClipboardService(displayServer, Some tryAvaloniaClipboard) :> IClipboardService
-              Hotkeys = new NoopHotkeys() :> IGlobalHotkeyService
+              Hotkeys = hotkeys
               SingleInstance = new UnixSocketSingleInstanceService(paths.RuntimeDir) :> ISingleInstanceService
               Startup = LinuxStartupService(paths, packageInfo) :> IStartupService
               FileExplorer = LinuxFileExplorerService() :> IFileExplorerService

@@ -531,6 +531,33 @@ type App() =
         | _ ->
             FShotLog.write "[IPC] No running App instance to handle command"
 
+    /// Xử lý lệnh từ D-Bus service `org.fshot.FShot` (FR-SYS-015).
+    /// `commandName` là tên method D-Bus ("GuiCapture"/"FullScreenCapture"/"OpenConfig"/"OpenLauncher"),
+    /// được tách rời khỏi DU `FShotDbusProtocol.Command` (Linux-only) để App biên dịch được trên Windows.
+    member private this.HandleDbusCommand (commandName: string) =
+        FShotLog.write (sprintf "[D-Bus] Handling command: %s" commandName)
+        match commandName with
+        | "GuiCapture" ->
+            match desktopLifetime with
+            | Some desktop -> showCaptureOverlay desktop { CaptureRequest.Default with Mode = GuiInteractive } None
+            | None -> FShotLog.write "[D-Bus] No desktop lifetime for GuiCapture"
+        | "FullScreenCapture" ->
+            captureFullScreenHeadless()
+        | "OpenConfig" ->
+            showSettingsWindow()
+        | "OpenLauncher" ->
+            this.ShowLauncherWindow()
+        | _ ->
+            FShotLog.write (sprintf "[D-Bus] Unknown command: %s" commandName)
+
+    /// Xử lý lệnh D-Bus (static entry point, thread-safe).
+    static member HandleDbusCommand (commandName: string) =
+        match Application.Current with
+        | :? App as app ->
+            Dispatcher.UIThread.InvokeAsync(fun () -> app.HandleDbusCommand commandName) |> ignore
+        | _ ->
+            FShotLog.write "[D-Bus] No running App instance to handle command"
+
     member this.InitializeComponent() =
         AvaloniaXamlLoader.Load(this)
 

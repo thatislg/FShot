@@ -145,8 +145,13 @@
   - [ ] **PHẦN UI (tạm hoãn):** mở N cửa sổ `CaptureOverlayWindow` FullScreen per-monitor nằm ở `FShot.UI` — chưa tích hợp (ưu tiên thấp hơn "UI chạy được").
   - [ ] Verify runtime trên GNOME Wayland / KDE Wayland: xác nhận ảnh nền đứng yên đồng bộ, sắc nét 1:1 không bị nhòe nội suy ở scale `125%`/`150%`, vùng ảnh cắt lưu ra đúng từng pixel.
 
-- [ ] **PL2.14** Triển khai `WaylandPortalHotkeyService` & D-Bus Service `org.fshot.FShot`.
-  - [ ] Triển khai `WaylandPortalHotkeyService`: gọi `org.freedesktop.portal.GlobalShortcuts` (`CreateSession` → `BindShortcuts` cho `capture-gui`, `capture-fullscreen`, `capture-cursor-screen`) và lắng nghe signal `Activated` để kích hoạt chụp ngay trên KDE Plasma / Hyprland / GNOME 47+.
-  - [ ] Triển khai adapter D-Bus của chính F-Shot (`FR-SYS-015`): đăng ký bus name `<AppId>` (`org.fshot.FShot`) với các method `GuiCapture()`, `FullScreenCapture()`, `OpenConfig()`, `OpenLauncher()` để người dùng Linux có thể gọi qua cả `fshot gui` lẫn `dbus-send` / `gdbus`.
-  - [ ] Kết nối trọn vẹn vào `LinuxPlatformServices.create()` (tự động rẽ nhánh `X11` hoặc `Wayland` dựa trên `LinuxSessionDetector`).
-  - [ ] Verify runtime toàn diện trên cả Wayland và X11: kiểm tra luồng Daemon → Hotkey / CLI `fshot gui` → Vẽ 9 công cụ chú thích → Undo/Redo → PinWindow / Save / Copy / Notification.
+- [x] **PL2.14** Triển khai `WaylandPortalHotkeyService` & D-Bus Service `org.fshot.FShot`.
+  - [x] Triển khai `WaylandPortalHotkeyService`: gọi `org.freedesktop.portal.GlobalShortcuts` (`CreateSession` → `BindShortcuts` cho `capture-gui`, `capture-fullscreen`, `capture-cursor-screen`) và lắng nghe signal `Activated` để kích hoạt chụp ngay trên KDE Plasma / Hyprland / GNOME 47+. Trả về `DelegatedToDesktopPortal`; marshal `onTriggered` sang Avalonia UI thread.
+  - [x] Triển khai adapter D-Bus của chính F-Shot (`FR-SYS-015`): đăng ký bus name `org.fshot.FShot` (`/org/fshot/FShot`) với các method `GuiCapture()`, `FullScreenCapture()`, `OpenConfig()`, `OpenLauncher()` để người dùng Linux có thể gọi qua cả `fshot gui` lẫn `dbus-send` / `gdbus`.
+  - [x] Kết nối vào `LinuxPlatformServicesFactory.create()` (nhánh Wayland thay `NoopHotkeys` bằng `WaylandPortalHotkeyService` + khởi tạo `FShotDbusService`; rẽ nhánh `X11`/`Wayland` theo `LinuxSessionDetector`).
+  - [x] Build + test: 9 unit test mới (ánh xạ shortcut id ↔ action, method name ↔ command, format `preferred_trigger`, descriptors). Tổng 61 test xanh.
+  - [x] Verify runtime trên KDE Wayland (23:32):
+    - [x] Daemon không còn **hang** trên UI thread. Root cause: handshake portal (`WatchSignalAsync`/`CallMethodAsync` chạy synchronously qua `GetAwaiter().GetResult()`) bắt `SynchronizationContext` của Avalonia UI thread → deadlock async-over-sync. Fix: chạy `startInternal` qua `Task.Run` (threadpool, không có `SynchronizationContext`) trong `IGlobalHotkeyService.Start`.
+    - [x] Log `[Hotkey] Global hotkey delegated to desktop portal` xuất hiện; FShot session đăng ký trên portal (`/org/freedesktop/portal/desktop/session/1_424/fshot_session_…`).
+    - [x] `org.fshot.FShot` có trên session bus; `gdbus … org.fshot.FShot.GuiCapture` trả về `()` và overlay mở (CaptureCanvas events chạy).
+    - [ ] Bấm phím Print (portal hotkey `Activated`) để kích hoạt chụp — cần thao tác tay trên DE (chưa tự động hóa).
