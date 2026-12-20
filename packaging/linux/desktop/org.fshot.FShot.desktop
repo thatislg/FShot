@@ -1,0 +1,37 @@
+[Desktop Entry]
+Type=Application
+Name=F-Shot
+GenericName=Screenshot Tool
+GenericName[vi]=Công cụ chụp màn hình
+GenericName[ja]=スクリーンショットツール
+Comment=Capture and annotate your screen
+Comment[vi]=Chụp và chú thích màn hình
+Comment[ja]=画面をキャプチャして注釈を付ける
+Exec=fshot
+Icon=org.fshot.FShot
+Terminal=false
+Categories=Graphics;Utility;
+Keywords=screenshot;capture;annotation;flameshot;screen;
+MimeType=image/png;
+StartupWMClass=org.fshot.FShot
+StartupNotify=false
+DBusActivatable=false
+Actions=CaptureGui;CaptureFull;OpenConfig;
+
+[Desktop Action CaptureGui]
+Name=Take Screenshot
+Name[vi]=Chụp màn hình
+Name[ja]=スクリーンショット
+Exec=fshot gui
+
+[Desktop Action CaptureFull]
+Name=Capture Full Screen
+Name[vi]=Chụp toàn màn hình
+Name[ja]=全画面をキャプチャ
+Exec=fshot full -c
+
+[Desktop Action OpenConfig]
+Name=Settings
+Name[vi]=Cài đặt
+Name[ja]=設定
+Exec=fshot config

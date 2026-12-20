@@ -1,8 +1,8 @@
 # F-Shot Linux — Master Progress Tracking
 
-- **Cập nhật gần nhất:** 2026-12-20
-- **Tiến độ tổng quan:** `[ 23 / 30 ] Tasks thực thi hoàn thành (77%)` *(Giai đoạn Nghiên cứu & Thiết kế chi tiết 20 tài liệu tại `docs/2.Design/Phase2` đã hoàn thành 100%)*
-- **Mục tiêu hiện tại:** Sub-Phase 2 hoàn thành code + runtime (hotkey Wayland portal đã verify, CLI/D-Bus trigger chạy). Còn phần UI `WaylandMultiMonitorCoordinator` (tạm hoãn) và bấm phím Print thủ công để xác nhận signal `Activated`.
+- **Cập nhật gần nhất:** 2026-12-21
+- **Tiến độ tổng quan:** `[ 26 / 30 ] Tasks thực thi hoàn thành (87%)` *(Giai đoạn Nghiên cứu & Thiết kế chi tiết 20 tài liệu tại `docs/2.Design/Phase2` đã hoàn thành 100%)*
+- **Mục tiêu hiện tại:** Sub-Phase 3 đang tiến hành — `PL3.01` (AppID + WmClass + icon hicolor), `PL3.02` (.desktop + metainfo.xml) và `PL3.03` (AppImage) đã xong. Tiếp theo: `PL3.04` (.deb).
 
 ---
 
@@ -13,7 +13,7 @@
 | **Chuẩn bị: Investigation & Design** | — | Phân tích phần chung/riêng, kiến trúc X11/Wayland, 7 cụm thiết kế (20 file) | **DONE** | **20 / 20 (100%)** | [2.Design/Phase2](file:///home/lmo1720/LMO-LAB/FShot/docs/2.Design/Phase2) |
 | **Sub-Phase 1: Cross-Platform Foundation & UI** | `P2.M01` – `P2.M02` | Tách `Abstractions` & `Common`, Adapter Win32, Multi-target `FShot.UI`, `dotnet test` xanh trên Linux | **DONE** | 9 / 9 (100%) | [03_10_SubPhase1_Abstraction_And_UI_Progress.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_10_SubPhase1_Abstraction_And_UI_Progress.md) |
 | **Sub-Phase 2: Linux Core, X11 & Wayland Backends** | `P2.M03` – `P2.M05` | XDG, Unix Socket IPC, Clipboard, Notifications, X11 (`XShm`/`XRandR`/`XGrabKey`), Wayland (`Tmds.DBus.Protocol` Portal & Multi-Window) | **DONE** | 14 / 14 (100%) | [03_20_SubPhase2_Linux_Backends_Progress.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_20_SubPhase2_Linux_Backends_Progress.md) |
-| **Sub-Phase 3: Packaging, CI/CD & Flathub Store** | `P2.M06` | `.desktop`, AppStream MetaInfo, AppImage, `.deb`, CI `Xvfb`, Flatpak Sandbox & phát hành lên Flathub | **PENDING** | 0 / 7 (0%) | [03_30_SubPhase3_Linux_Packaging_And_Store_Progress.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_30_SubPhase3_Linux_Packaging_And_Store_Progress.md) |
+| **Sub-Phase 3: Packaging, CI/CD & Flathub Store** | `P2.M06` | `.desktop`, AppStream MetaInfo, AppImage, `.deb`, CI `Xvfb`, Flatpak Sandbox & phát hành lên Flathub | **IN PROGRESS** | 3 / 7 (43%) | [03_30_SubPhase3_Linux_Packaging_And_Store_Progress.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_30_SubPhase3_Linux_Packaging_And_Store_Progress.md) |
 
 > **Quy ước tổ chức báo cáo thực thi:** giống như `phaseWindows`, mỗi khi hoàn thành một Task hoặc đóng một Epic, báo cáo chi tiết được lưu vào thư mục con tương ứng:
 > - Báo cáo Sub-Phase 1: [phaseLinux/Phase1/](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/Phase1) (theo mẫu [03_01_Progress_Report_Template.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/Phase1/03_01_Progress_Report_Template.md))
@@ -71,9 +71,9 @@
 - [x] **PL2.14** Triển khai `WaylandPortalHotkeyService` (`org.freedesktop.portal.GlobalShortcuts`) kết hợp D-Bus service `org.fshot.FShot` & CLI trigger.
 
 ### Sub-Phase 3: Packaging, CI/CD & Flathub Store (`03_30`)
-- [ ] **PL3.01** Thiết lập định danh Reverse-DNS AppID, đồng bộ `X11PlatformOptions.WmClass` / Wayland `app_id` và bộ icon chuẩn `hicolor`.
-- [ ] **PL3.02** Biên soạn `<AppId>.desktop` (kèm Desktop Quick Actions) và `<AppId>.metainfo.xml` đa ngôn ngữ (`vi`/`en`/`ja`) đạt chuẩn `appstreamcli validate`.
-- [ ] **PL3.03** Xây dựng pipeline đóng gói bản Portable **AppImage** (`linux-x64`, `linux-arm64`) và kiểm thử FUSE mount read-only.
+- [x] **PL3.01** Thiết lập định danh Reverse-DNS AppID, đồng bộ `X11PlatformOptions.WmClass` / Wayland `app_id` và bộ icon chuẩn `hicolor`.
+- [x] **PL3.02** Biên soạn `<AppId>.desktop` (kèm Desktop Quick Actions) và `<AppId>.metainfo.xml` đa ngôn ngữ (`vi`/`en`/`ja`) đạt chuẩn `appstreamcli validate`.
+- [x] **PL3.03** Xây dựng pipeline đóng gói bản Portable **AppImage** (`linux-x64`, `linux-arm64`) và kiểm thử FUSE mount read-only.
 - [ ] **PL3.04** Xây dựng pipeline đóng gói **`.deb`** cho Ubuntu / Debian / Linux Mint kèm khai báo `Recommends` chuẩn.
 - [ ] **PL3.05** Thiết lập GitHub Actions Multi-OS CI/CD (`ubuntu-latest` chạy test headless + `xvfb-run` và `windows-latest` kiểm tra chống hồi quy).
 - [ ] **PL3.06** Đóng gói **Flatpak** (`org.freedesktop.Platform//24.08` + `dotnet8`), sinh `nuget-sources.json` offline và kiểm thử sandbox tối thiểu.

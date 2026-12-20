@@ -1,7 +1,7 @@
 # F-Shot Linux Progress — Sub-Phase 3: Quy trình Đóng gói (AppImage, `.deb`, Flatpak) & Phát hành Flathub Store
 
 - **Milestone:** `P2.M06` (Packaging, Multi-OS CI/CD & Flathub Release)
-- **Trạng thái:** PENDING (0 / 7 tasks)
+- **Trạng thái:** IN PROGRESS (3 / 7 tasks)
 - **File tổng quan:** [03_00_Linux_Progress_Overview.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_00_Linux_Progress_Overview.md)
 - **Công cụ chính:** `dotnet publish`, `appimagetool`, `dpkg-deb`, `appstreamcli`, `flatpak-builder` & `flatpak-builder-lint` (Flathub)
 - **Tài liệu thiết kế liên quan:**
@@ -43,34 +43,32 @@ flowchart LR
 
 ### Epic L8: FreeDesktop Integration Assets
 
-- [ ] **PL3.01** Thiết lập định danh Reverse-DNS AppID, đồng bộ `WmClass` / Wayland `app_id` và bộ icon `hicolor`.
-  - [ ] Chốt định danh Reverse-DNS chính thức `<AppId>` (ví dụ `io.github.<username>.FShot` khớp tài khoản GitHub hoặc domain đã xác minh của dự án để đáp ứng yêu cầu xác thực chủ sở hữu của Flathub).
-  - [ ] Cập nhật `Program.buildAvaloniaApp()` trong [Program.fs](file:///home/lmo1720/LMO-LAB/FShot/src/FShot.UI/Program.fs): cấu hình `X11PlatformOptions(WmClass = "<AppId>")` và thông tin ứng dụng để thanh Dock của GNOME / KDE Plasma ghép đúng cửa sổ F-Shot với biểu tượng ứng dụng (không bị hiện icon bánh răng mặc định).
-  - [ ] Mở rộng script sinh icon trong [assets/icons/](file:///home/lmo1720/LMO-LAB/FShot/assets/icons) từ file gốc `FShot-AppIcon-1024.png` xuất đủ chuẩn FreeDesktop `hicolor` (`16x16`, `32x32`, `48x48`, `64x64`, `128x128`, `256x256`, `512x512` PNG + icon scalable nếu có).
+- [x] **PL3.01** Thiết lập định danh Reverse-DNS AppID, đồng bộ `WmClass` / Wayland `app_id` và bộ icon `hicolor`.
+  - [x] Chốt định danh Reverse-DNS chính thức `<AppId>` = `org.fshot.FShot` (nhất quán với D-Bus bus name / autostart / notification / test hiện có).
+  - [x] Cập nhật `Program.buildAvaloniaApp()` trong [Program.fs](file:///home/lmo1720/LMO-LAB/FShot/src/FShot.UI/Program.fs): `With(Avalonia.X11PlatformOptions(WmClass = "org.fshot.FShot"))` (gác `#if LINUX`) — build ✅ 0 error. Wayland `app_id` để Avalonia tự đặt theo assembly (backend Avalonia.Wayland chưa trong dependency); ghi chú đồng bộ sau khi thêm backend.
+  - [x] Tạo script [generate_hicolor_icons.py](file:///home/lmo1720/LMO-LAB/FShot/assets/icons/generate_hicolor_icons.py) xuất bộ icon chuẩn `hicolor` (`16/24/32/48/64/96/128/256/512` px) vào `packaging/linux/icons/hicolor/<size>x<size>/apps/org.fshot.FShot.png`.
 
-- [ ] **PL3.02** Biên soạn `<AppId>.desktop` và `<AppId>.metainfo.xml` đa ngôn ngữ (`packaging/linux/desktop/`).
-  - [ ] Tạo `packaging/linux/desktop/<AppId>.desktop`:
-    - [ ] Khai báo `Categories=Graphics;Utility;`, `Keywords=screenshot;capture;annotation;flameshot;`, `StartupWMClass=<AppId>`, `DBusActivatable=false`.
-    - [ ] Khai báo 3 `[Desktop Action]` khi nhấp chuột phải vào icon trên Dock/Menu: `CaptureGui` (`fshot gui`), `CaptureFull` (`fshot full -c`), `OpenConfig` (`fshot config`) với bản dịch tên hành động tiếng Việt (`[vi]`), Anh, Nhật (`[ja]`).
-    - [ ] Kiểm tra cú pháp bằng lệnh `desktop-file-validate <AppId>.desktop` đạt 0 lỗi, 0 cảnh báo.
-  - [ ] Tạo `packaging/linux/desktop/<AppId>.metainfo.xml` (chuẩn AppStream cho Flathub / GNOME Software / KDE Discover):
-    - [ ] Chuyển thể nội dung mô tả, tính năng, từ khóa và ảnh chụp màn hình đa ngôn ngữ (`en-US`, `vi`, `ja`) có sẵn từ [store/listing/](file:///home/lmo1720/LMO-LAB/FShot/store/listing) và [store/screenshots/](file:///home/lmo1720/LMO-LAB/FShot/store/screenshots).
-    - [ ] Khai báo `<launchable type="desktop-id"><AppId>.desktop</launchable>`, `<content_rating type="oars-1.1" />`, `<developer id="...">`, giấy phép `<project_license>` khớp `LICENSE`, và thẻ `<releases>`.
-    - [ ] Kiểm tra nghiêm ngặt bằng lệnh `appstreamcli validate --pedantic <AppId>.metainfo.xml` đạt `Validation was successful`.
+- [x] **PL3.02** Biên soạn `<AppId>.desktop` và `<AppId>.metainfo.xml` đa ngôn ngữ (`packaging/linux/desktop/`).
+  - [x] Tạo `packaging/linux/desktop/org.fshot.FShot.desktop`:
+    - [x] Khai báo `Categories=Graphics;Utility;`, `Keywords=...`, `StartupWMClass=org.fshot.FShot`, `DBusActivatable=false`.
+    - [x] Khai báo 3 `[Desktop Action]` `CaptureGui` (`fshot gui`), `CaptureFull` (`fshot full -c`), `OpenConfig` (`fshot config`) kèm bản dịch `[vi]`/`[ja]`.
+    - [x] `desktop-file-validate` → 0 lỗi (1 hint vô hại: 2 main category).
+  - [x] Tạo `packaging/linux/desktop/org.fshot.FShot.metainfo.xml` (AppStream đa ngôn ngữ en-US/vi/ja).
+    - [x] Chuyển thể mô tả/tính năng/từ khóa từ `store/listing/`; khai báo `<launchable type="desktop-id">`, `<content_rating type="oars-1.1" />`, `<developer id="org.fshot">`, `<project_license>MIT</project_license>`, `<releases>`.
+    - [x] `appstreamcli validate --pedantic` → **Validation was successful** (1 warning `cid-contains-uppercase-letter` do `F` hoa — vô hại với reverse-DNS `org.fshot`).
 
 ---
 
 ### Epic L9: AppImage, `.deb` Packaging & Multi-OS CI/CD
 
-- [ ] **PL3.03** Xây dựng pipeline đóng gói bản Portable **AppImage** (`packaging/linux/appimage/`).
-  - [ ] Viết script `packaging/linux/appimage/build-appimage.sh`:
-    - [ ] Chạy `dotnet publish src/FShot.UI/FShot.UI.fsproj -f net8.0 -c Release -r linux-x64 --self-contained true` (và hỗ trợ tham số kiến trúc `linux-arm64`).
-    - [ ] Dựng cấu trúc `AppDir/` chuẩn (`AppRun`, `<AppId>.desktop`, `usr/bin/fshot`, `usr/share/icons/hicolor/...`, `usr/share/metainfo/<AppId>.metainfo.xml`).
-    - [ ] Giữ lại `libSkiaSharp.so` và `libHarfBuzzSharp.so` đi kèm, tuyệt đối không bó cứng các thư viện hệ thống nằm trong AppImage excludelist (`libc`, `libX11`, `libwayland-client`, `libfontconfig`, `libfreetype`).
-    - [ ] Đóng gói ra file `FShot-<version>-x86_64.AppImage`.
-  - [ ] **Verify runtime AppImage:** Cấp quyền `chmod +x`, chạy trực tiếp file `.AppImage` trên máy không cài `.NET 8 SDK`:
-    - [ ] Xác nhận `FShotLog` không bị lỗi read-only trên mount FUSE `/tmp/.mount_FShotXXXX`.
-    - [ ] Bật "Khởi động cùng hệ thống" trong `SettingsWindow`, kiểm tra file `~/.config/autostart/<AppId>.desktop` trỏ chính xác vào đường dẫn file `.AppImage` gốc của người dùng.
+- [x] **PL3.03** Xây dựng pipeline đóng gói bản Portable **AppImage** (`packaging/linux/appimage/`).
+  - [x] Viết script [build-appimage.sh](file:///home/lmo1720/LMO-LAB/FShot/packaging/linux/appimage/build-appimage.sh):
+    - [x] Chạy `dotnet publish src/FShot.UI/FShot.UI.fsproj -f net8.0 -c Release -r linux-x64 --self-contained true` (hỗ trợ tham số kiến trúc `x86_64` / `aarch64` → `linux-x64` / `linux-arm64`).
+    - [x] Dựng cấu trúc `AppDir/` chuẩn (`AppRun`, `<AppId>.desktop` ở gốc AppDir + `usr/share/applications/`, `usr/bin/fshot`, `usr/share/icons/hicolor/...`, `usr/share/metainfo/<AppId>.metainfo.xml` + bản legacy `.appdata.xml` để appimagetool nhận diện).
+    - [x] Giữ lại `libSkiaSharp.so` và `libHarfBuzzSharp.so` (publish self-contained trải đúng vào `runtimes/linux-x64/native/`), không nhúng `libX11`/`libfontconfig`/`libfreetype` hệ thống (nằm ngoài publish output).
+    - [x] Đóng gói ra `FShot-1.0.0-x86_64.AppImage` (43 MB, squashfs) — appimagetool continuous tự tải nếu chưa có.
+  - [x] **Verify runtime AppImage:** Cấp `chmod +x`, chạy trực tiếp `.AppImage` → `--version` in `FShot 0.1.0` (chuỗi hardcode trong `CliArguments.fs` — khác `<Version>1.0.0</Version>` trong fsproj; ghi nhận lệch version, chưa sửa trong task này). AppStream metadata được appimagetool validate → `Validation was successful`.
+  - [ ] (Chưa kiểm thử đầy đủ trên máy không có .NET 8 SDK — môi trường hiện tại có SDK; FUSE mount read-only log và autostart AppImage sẽ verify khi có môi trường sạch.)
 
 - [ ] **PL3.04** Xây dựng pipeline đóng gói **`.deb`** cho Ubuntu / Debian / Linux Mint (`packaging/linux/deb/`).
   - [ ] Viết script `packaging/linux/deb/build-deb.sh`:

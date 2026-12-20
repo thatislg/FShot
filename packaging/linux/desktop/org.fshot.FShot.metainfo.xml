@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream MetaInfo cho F-Shot — dùng cho Flathub / GNOME Software / KDE Discover.
+     Nội dung chuyển thể từ store/listing/ (Phase 1). -->
+<component type="desktop-application">
+  <id>org.fshot.FShot</id>
+
+  <name>F-Shot</name>
+  <summary>Fast screenshot and annotation tool</summary>
+  <summary xml:lang="vi">Công cụ chụp và chú thích màn hình nhanh</summary>
+  <summary xml:lang="ja">高速なスクリーンショット・注釈ツール</summary>
+
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+
+  <developer id="org.fshot">
+    <name>LMO-LAB</name>
+  </developer>
+
+  <description>
+    <p>
+      F-Shot is a fast, lightweight screenshot and annotation tool. Press PrintScreen
+      (or your own hotkey), drag to select an area, annotate it right on the screen,
+      then copy it to the clipboard or save it — without opening a separate editor.
+    </p>
+    <p xml:lang="vi">
+      F-Shot là công cụ chụp và chú thích màn hình nhanh, nhẹ. Nhấn PrintScreen (hoặc
+      phím tắt bạn tự đặt), kéo chọn vùng, chú thích ngay trên màn hình rồi copy vào
+      clipboard hoặc lưu file, không cần mở thêm trình chỉnh sửa nào.
+    </p>
+    <p xml:lang="ja">
+      F-Shot は高速で軽量なスクリーンショット・注釈ツールです。PrintScreen キー（または
+      任意のホットキー）を押して範囲をドラッグし、その場で注釈を書き込んだら、
+      クリップボードにコピーするかファイルに保存するだけ。別の編集アプリは不要です。
+    </p>
+    <p>
+      F-Shot works fully offline. It has no account, no ads and no telemetry; your
+      screenshots never leave your computer.
+    </p>
+    <p xml:lang="vi">
+      F-Shot hoạt động hoàn toàn offline. Không tài khoản, không quảng cáo, không
+      telemetry; ảnh chụp của bạn không bao giờ rời khỏi máy.
+    </p>
+    <p xml:lang="ja">
+      F-Shot は完全にオフラインで動作します。アカウント、広告、テレメトリは一切なく、
+      スクリーンショットがパソコンの外に出ることはありません。
+    </p>
+  </description>
+
+  <launchable type="desktop-id">org.fshot.FShot.desktop</launchable>
+
+  <categories>
+    <category>Graphics</category>
+    <category>Utility</category>
+  </categories>
+
+  <keywords>
+    <keyword>screenshot</keyword>
+    <keyword>screen capture</keyword>
+    <keyword>snipping tool</keyword>
+    <keyword>annotate</keyword>
+    <keyword>markup</keyword>
+    <keyword>clipboard</keyword>
+    <keyword>PrintScreen</keyword>
+  </keywords>
+
+  <url type="homepage">https://github.com/thatislg/FShot</url>
+  <url type="bugtracker">https://github.com/thatislg/FShot/issues</url>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="1.0.0" date="2026-12-20">
+      <description>
+        <p>First Linux release: X11 and Wayland capture, global hotkeys via portal,
+           annotations, clipboard and multi-language interface.</p>
+      </description>
+    </release>
+  </releases>
+</component>

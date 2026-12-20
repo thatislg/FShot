@@ -65,6 +65,12 @@ module Program =
         AppBuilder
             .Configure<App>()
             .UsePlatformDetect()
+#if LINUX
+            // PL3.01: gắn WmClass (X11) khớp AppId `org.fshot.FShot` để Dock/Menu của GNOME/KDE
+            // ghép đúng icon ứng dụng thay vì icon bánh răng mặc định. Wayland `app_id` do
+            // Avalonia tự đặt theo tên assembly; khi có `Avalonia.Wayland` backend sẽ đồng bộ sau.
+            .With(Avalonia.X11PlatformOptions(WmClass = "org.fshot.FShot"))
+#endif
 #if DEBUG
             .WithDeveloperTools()
 #endif

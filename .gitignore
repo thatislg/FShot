@@ -89,3 +89,9 @@ BambooMintKeyTest/
 
 # Python cache
 __pycache__/
+
+# F-Shot Linux packaging build artifacts (PL3.03+)
+packaging/linux/appimage/*.AppImage
+packaging/linux/appimage/.build/
+packaging/linux/deb/*.deb
+packaging/linux/deb/.build/
