@@ -66,14 +66,23 @@ jobs:
           fi
           tar -czf "packaging/linux/fshot-${VERSION}-${{ matrix.arch }}.tar.gz" -C "$PUBLISH_DIR" .
 
+      # upload-artifact tôn trọng .gitignore, mà .AppImage/.deb đang bị gitignore
+      # (packaging/linux/{appimage,deb}/*.{AppImage,deb}), nên gom sang thư mục
+      # không bị ignore rồi mới upload để tránh bị bỏ sót file.
+      - name: Collect artifacts
+        run: |
+          mkdir -p release-assets
+          cp packaging/linux/appimage/*.AppImage release-assets/ 2>/dev/null || true
+          cp packaging/linux/deb/*.deb release-assets/ 2>/dev/null || true
+          cp packaging/linux/fshot-*.tar.gz release-assets/ 2>/dev/null || true
+          ls -la release-assets
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: fshot-${{ matrix.arch }}
-          path: |
-            packaging/linux/appimage/*.AppImage
-            packaging/linux/deb/*.deb
-            packaging/linux/fshot-*.tar.gz
+          path: release-assets/*
+          if-no-files-found: error
 
   # ---------------------------------------------------------------------------
   # Gom tất cả artifact từ ma trận build rồi đính kèm vào GitHub Release của tag.
