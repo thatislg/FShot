@@ -102,7 +102,7 @@ module LinuxBootstrapStub =
         interface IPackageInfo with
             member _.PackagingKind = PackagingKind.Unpackaged
             member _.IsSandboxed = false
-            member _.DisplayVersion = "1.0.0"
+            member _.DisplayVersion = "1.0.1"
 
     /// Factory tạo bộ dịch vụ nền tảng bootstrap cho Linux.
     let create (notifications: INotificationService) : PlatformServices =

@@ -23,9 +23,9 @@
          sang obj\wappublish\<rid>\ nhưng không tự chạy lại NuGet Restore cho F# project.
          Trỏ cố định ProjectAssetsFile về obj\project.assets.json nơi đã có sẵn toàn bộ RID. -->
     <ProjectAssetsFile Condition="!Exists('$(ProjectAssetsFile)') and Exists('$(MSBuildProjectDirectory)\obj\project.assets.json')">$(MSBuildProjectDirectory)\obj\project.assets.json</ProjectAssetsFile>
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.0.1</Version>
+    <AssemblyVersion>1.0.1.0</AssemblyVersion>
+    <FileVersion>1.0.1.0</FileVersion>
   </PropertyGroup>
 
   <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
