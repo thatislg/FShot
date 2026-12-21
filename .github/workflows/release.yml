@@ -11,9 +11,7 @@ permissions:
 
 jobs:
   # ---------------------------------------------------------------------------
-  # Build đa kiến trúc: AppImage (.x86_64/.aarch64) + .deb (.amd64/.arm64) + tarball
-  # portable. Chạy trên ubuntu-latest; aarch64 AppImage dùng QEMU để chạy appimagetool
-  # bản arm64 (dpkg-deb thì độc lập kiến trúc nên .deb arm64 build trực tiếp).
+  # Build gói Linux x86_64/amd64: AppImage + .deb + tarball portable trên ubuntu-latest.
   # ---------------------------------------------------------------------------
   build:
     name: Package (${{ matrix.arch }})
@@ -25,9 +23,6 @@ jobs:
           - arch: x86_64
             deb_arch: amd64
             rid: linux-x64
-          - arch: aarch64
-            deb_arch: arm64
-            rid: linux-arm64
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -41,12 +36,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libfuse2 file wget
-
-      - name: Enable aarch64 emulation (QEMU) for appimagetool
-        if: matrix.arch == 'aarch64'
-        uses: docker/setup-qemu-action@v3
-        with:
-          platforms: arm64
 
       # Các script đọc DOTNET (mặc định $HOME/.dotnet/dotnet), nên trỏ sang `dotnet`
       # do actions/setup-dotnet cài vào PATH.
@@ -66,7 +55,7 @@ jobs:
         run: |
           VERSION="$(grep -oP '(?<=<Version>)[^<]+' src/FShot.UI/FShot.UI.fsproj | head -n1)"
           VERSION="${VERSION:-1.0.0}"
-          PUBLISH_DIR="packaging/linux/.portable/publish"
+          PUBLISH_DIR="$GITHUB_WORKSPACE/packaging/linux/.portable/publish"
           rm -rf "packaging/linux/.portable"
           dotnet publish src/FShot.UI/FShot.UI.fsproj \
             -f net8.0 -c Release -r ${{ matrix.rid }} --self-contained true \
