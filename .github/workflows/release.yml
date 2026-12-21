@@ -1,0 +1,109 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Build đa kiến trúc: AppImage (.x86_64/.aarch64) + .deb (.amd64/.arm64) + tarball
+  # portable. Chạy trên ubuntu-latest; aarch64 AppImage dùng QEMU để chạy appimagetool
+  # bản arm64 (dpkg-deb thì độc lập kiến trúc nên .deb arm64 build trực tiếp).
+  # ---------------------------------------------------------------------------
+  build:
+    name: Package (${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            deb_arch: amd64
+            rid: linux-x64
+          - arch: aarch64
+            deb_arch: arm64
+            rid: linux-arm64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Install packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfuse2 file wget
+
+      - name: Enable aarch64 emulation (QEMU) for appimagetool
+        if: matrix.arch == 'aarch64'
+        run: |
+          sudo apt-get install -y qemu-user-static
+          sudo update-binfmts --enable qemu-aarch64 || true
+
+      # Các script đọc DOTNET (mặc định $HOME/.dotnet/dotnet), nên trỏ sang `dotnet`
+      # do actions/setup-dotnet cài vào PATH.
+      - name: Build AppImage
+        env:
+          DOTNET: dotnet
+        run: ./packaging/linux/appimage/build-appimage.sh ${{ matrix.arch }}
+
+      - name: Build .deb
+        env:
+          DOTNET: dotnet
+        run: ./packaging/linux/deb/build-deb.sh ${{ matrix.deb_arch }}
+
+      - name: Build portable tarball
+        env:
+          DOTNET: dotnet
+        run: |
+          VERSION="$(grep -oP '(?<=<Version>)[^<]+' src/FShot.UI/FShot.UI.fsproj | head -n1)"
+          VERSION="${VERSION:-1.0.0}"
+          PUBLISH_DIR="packaging/linux/.portable/publish"
+          rm -rf "packaging/linux/.portable"
+          dotnet publish src/FShot.UI/FShot.UI.fsproj \
+            -f net8.0 -c Release -r ${{ matrix.rid }} --self-contained true \
+            -p:PublishDir="$PUBLISH_DIR/"
+          # Tên assembly mặc định là FShot.UI; đổi thành `fshot` (đúng Exec=fshot).
+          if [ ! -f "$PUBLISH_DIR/fshot" ] && [ -f "$PUBLISH_DIR/FShot.UI" ]; then
+            mv "$PUBLISH_DIR/FShot.UI" "$PUBLISH_DIR/fshot"
+          fi
+          tar -czf "packaging/linux/fshot-${VERSION}-${{ matrix.arch }}.tar.gz" -C "$PUBLISH_DIR" .
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: fshot-${{ matrix.arch }}
+          path: |
+            packaging/linux/appimage/*.AppImage
+            packaging/linux/deb/*.deb
+            packaging/linux/fshot-*.tar.gz
+
+  # ---------------------------------------------------------------------------
+  # Gom tất cả artifact từ ma trận build rồi đính kèm vào GitHub Release của tag.
+  # ---------------------------------------------------------------------------
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: fshot-*
+          merge-multiple: true
+          path: dist
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

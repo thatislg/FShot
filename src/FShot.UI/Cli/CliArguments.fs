@@ -115,6 +115,17 @@ module CliParser =
     /// lấy theo ngôn ngữ đã đặt từ cấu hình (11_13, Q3).
     let createParser () = ArgumentParser.Create<CliArguments>(programName = "fshot")
 
+    /// Phiên bản hiển thị "x.y.z" từ entry assembly — đồng bộ với `<Version>` trong fsproj
+    /// (tránh hardcode lệch như trước đây, khi `--version` in `0.1.0` dù fsproj đã `1.0.0`).
+    let displayVersion () : string =
+        try
+            let asm = System.Reflection.Assembly.GetEntryAssembly()
+            if isNull asm then "1.0.0"
+            else
+                let v = asm.GetName().Version
+                if isNull v then "1.0.0" else sprintf "%d.%d.%d" v.Major v.Minor v.Build
+        with _ -> "1.0.0"
+
     /// Lấy giá trị delay an toàn (clamp >= 0).
     let private clampDelay (d: int) = max 0 d
 
@@ -160,7 +171,7 @@ module CliParser =
                 System.Environment.Exit(0)
 
             if results.Contains Version then
-                printfn "FShot 0.1.0"
+                printfn "FShot %s" (displayVersion ())
                 System.Environment.Exit(0)
 
             if results.Contains Gui then

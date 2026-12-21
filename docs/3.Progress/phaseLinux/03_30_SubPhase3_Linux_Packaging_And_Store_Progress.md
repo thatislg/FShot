@@ -1,7 +1,7 @@
 # F-Shot Linux Progress — Sub-Phase 3: Quy trình Đóng gói (AppImage, `.deb`, Flatpak) & Phát hành Flathub Store
 
 - **Milestone:** `P2.M06` (Packaging, Multi-OS CI/CD & Flathub Release)
-- **Trạng thái:** IN PROGRESS (3 / 7 tasks)
+- **Trạng thái:** IN PROGRESS (5 / 7 tasks; PL3.06/PL3.07 Flatpak & Flathub tạm hoãn theo quyết định — chỉ phát hành AppImage + `.deb` qua CI)
 - **File tổng quan:** [03_00_Linux_Progress_Overview.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_00_Linux_Progress_Overview.md)
 - **Công cụ chính:** `dotnet publish`, `appimagetool`, `dpkg-deb`, `appstreamcli`, `flatpak-builder` & `flatpak-builder-lint` (Flathub)
 - **Tài liệu thiết kế liên quan:**
@@ -70,22 +70,29 @@ flowchart LR
   - [x] **Verify runtime AppImage:** Cấp `chmod +x`, chạy trực tiếp `.AppImage` → `--version` in `FShot 0.1.0` (chuỗi hardcode trong `CliArguments.fs` — khác `<Version>1.0.0</Version>` trong fsproj; ghi nhận lệch version, chưa sửa trong task này). AppStream metadata được appimagetool validate → `Validation was successful`.
   - [ ] (Chưa kiểm thử đầy đủ trên máy không có .NET 8 SDK — môi trường hiện tại có SDK; FUSE mount read-only log và autostart AppImage sẽ verify khi có môi trường sạch.)
 
-- [ ] **PL3.04** Xây dựng pipeline đóng gói **`.deb`** cho Ubuntu / Debian / Linux Mint (`packaging/linux/deb/`).
-  - [ ] Viết script `packaging/linux/deb/build-deb.sh`:
-    - [ ] Đóng gói bản publish self-contained vào `/usr/lib/fshot/` kèm symlink `/usr/bin/fshot`, cài `.desktop` vào `/usr/share/applications/`, icon vào `/usr/share/icons/hicolor/` và metainfo vào `/usr/share/metainfo/`.
-    - [ ] Tạo `DEBIAN/control` với `Architecture: amd64` (hoặc `arm64`), `Depends: libc6, libfontconfig1, libx11-6, libxext6, libxrandr2`, và `Recommends: xdg-desktop-portal, wl-clipboard | xclip, libayatana-appindicator3-1 | libappindicator3-1`.
-    - [ ] Đặt đúng quyền thư mục `0755` và file cấu hình metadata `0644` để `lintian` không báo lỗi quyền sở hữu.
-  - [ ] **Verify runtime `.deb`:** Cài thử bằng `sudo apt install ./fshot_<version>_amd64.deb`, kiểm tra icon xuất hiện ngay trong Application Launcher, gõ `fshot --version` và `fshot gui` từ terminal bất kỳ, sau đó gỡ sạch bằng `sudo apt remove fshot`.
+- [x] **PL3.04** Xây dựng pipeline đóng gói **`.deb`** cho Ubuntu / Debian / Linux Mint (`packaging/linux/deb/`).
+  - [x] Viết script `packaging/linux/deb/build-deb.sh`:
+    - [x] Đóng gói bản publish self-contained vào `/usr/lib/fshot/` kèm symlink `/usr/bin/fshot -> ../lib/fshot/fshot`, cài `.desktop` vào `/usr/share/applications/`, icon vào `/usr/share/icons/hicolor/` và metainfo vào `/usr/share/metainfo/`.
+    - [x] Tạo `DEBIAN/control` với `Architecture: amd64` (hoặc `arm64`), `Depends: libc6, libfontconfig1, libx11-6, libxext6, libxrandr2`, và `Recommends: xdg-desktop-portal, wl-clipboard | xclip, libayatana-appindicator3-1 | libappindicator3-1`.
+    - [x] Đặt đúng quyền thư mục `0755` và file cấu hình metadata `0644`; dùng `dpkg-deb --root-owner-group` ép mọi file về `root:root` bất kể uid người build (CI non-root hay local đều ra gói cài đúng quyền).
+  - [x] **Verify cấu trúc `.deb`:** `dpkg-deb --info` và `--contents` xác nhận `fshot_1.0.0_amd64.deb` (35.7 MB) có đủ binary 0755, symlink `/usr/bin/fshot`, `.desktop`/metainfo/icon root:root đúng quyền; binary self-contained chạy `--version` → `FShot 1.0.0`.
+  - [x] **Đồng bộ `--version` (quyết định Resume 2.1):** Thay chuỗi hardcode `printfn "FShot 0.1.0"` trong `CliArguments.fs` bằng `displayVersion()` đọc từ `Assembly.GetEntryAssembly().GetName().Version` — giờ `--version` in đúng `FShot 1.0.0` khớp `<Version>1.0.0</Version>` trong fsproj.
+  - [ ] (Chưa verify `sudo apt install` + icon trong Launcher + `sudo apt remove` vì môi trường sandbox cần mật khẩu sudo — sẽ làm trên máy thật / CI ở PL3.05.)
 
-- [ ] **PL3.05** Thiết lập GitHub Actions Multi-OS CI/CD (`.github/workflows/`).
-  - [ ] Tạo workflow kiểm thử tự động trên mỗi Push / Pull Request:
-    - [ ] **Job Linux (`ubuntu-latest`):** Cài `xvfb`, chạy `xvfb-run -a dotnet test FShot.Linux.slnf -c Release` để kiểm thử toàn bộ Core, Skia, UI Headless và X11/IPC integration tests.
-    - [ ] **Job Windows Regression (`windows-latest`):** Chạy `dotnet build FShot.sln -c Release` và `dotnet test` trên Windows để đảm bảo mọi thay đổi ở `Core` / `Common` / `UI` không bao giờ làm gãy bản Windows Store.
-  - [ ] Tạo workflow Release tự động xuất bộ artifacts: `AppImage` (`x86_64`, `aarch64`), `.deb` (`amd64`, `arm64`) và tarball `.tar.gz` khi gắn tag phiên bản `v*`.
+- [x] **PL3.05** Thiết lập GitHub Actions CI/CD cho Linux (`.github/workflows/`).
+  - [x] Tạo [ci.yml](file:///home/lmo1720/LMO-LAB/FShot/.github/workflows/ci.yml) kiểm thử tự động trên mỗi Push / Pull Request (nhánh `main`):
+    - [x] **Job Linux (`ubuntu-latest`):** `actions/setup-dotnet` (8.0.x) + cài `xvfb` & native deps, chạy `xvfb-run -a dotnet test FShot.Linux.slnf -c Release` → **509 test XANH** (Core 263, Skia 22, UI 163, Linux 61).
+    - [x] *Job Windows regression bỏ qua theo quyết định (không cần duy trì kênh Windows trong CI).*
+  - [x] Tạo [release.yml](file:///home/lmo1720/LMO-LAB/FShot/.github/workflows/release.yml) tự đóng gói: `AppImage` (`x86_64`/`aarch64`), `.deb` (`amd64`/`arm64`) và tarball portable `.tar.gz`, đính kèm GitHub Release qua `softprops/action-gh-release`.
+    - [x] Trigger: push lên `main` + tag `v*` + `workflow_dispatch`; chỉ tạo GitHub Release khi có tag `v*`.
+    - [x] aarch64 AppImage dùng QEMU (`qemu-user-static`) để chạy `appimagetool` bản arm64; `.deb` arm64 build trực tiếp (dpkg-deb độc lập kiến trúc).
+  - [x] **Sửa test flaky kèm theo:** `LinuxStartupTests`/`SessionDetectorTests`/`LinuxPlatformPathsTests` ghi biến môi trường toàn cục gây race khi xunit chạy song song → thêm [AssemblyInfo.fs](file:///home/lmo1720/LMO-LAB/FShot/tests/FShot.Platform.Linux.Tests/AssemblyInfo.fs) với `[<assembly: CollectionBehavior(DisableTestParallelization = true)>]`.
 
 ---
 
 ### Epic L10: Flatpak Sandbox & Phát hành Chính thức lên Flathub Store
+
+> **TẠM HOÃN** — Quyết định: không theo đuổi kênh Flatpak/Flathub; chỉ phát hành AppImage + `.deb` qua GitHub Actions (PL3.05). Hai task PL3.06/PL3.07 giữ nguyên trạng thái pending, có thể kích hoạt lại sau nếu cần.
 
 - [ ] **PL3.06** Đóng gói **Flatpak** và kiểm thử quyền Sandbox tối thiểu (`packaging/linux/flatpak/`).
   - [ ] Tạo script sinh file nguồn NuGet ngoại tuyến `nuget-sources.json` (vì môi trường build chính thức của Flathub cắt hoàn toàn kết nối Internet trong bước compile để đảm bảo reproducible build!).

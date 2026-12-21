@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Job Linux: chạy toàn bộ test (Core, Skia, UI Headless, X11/IPC integration)
+  # trên khung hiển thị ảo Xvfb — không cần màn hình vật lý.
+  # ---------------------------------------------------------------------------
+  linux-test:
+    name: Build & Test (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Install native dependencies (X11 / Skia / Avalonia)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            xvfb \
+            libfontconfig1 \
+            libice6 libsm6 \
+            libx11-6 libx11-xcb1 libxext6 libxrandr2 \
+            libxcb1 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
+            libxcb-xfixes0 libxcb-xkb1 libxkbcommon0 libxkbcommon-x11-0 \
+            libxcursor1 libgl1
+
+      - name: Test (headless X11 via Xvfb)
+        run: xvfb-run -a dotnet test FShot.Linux.slnf -c Release
