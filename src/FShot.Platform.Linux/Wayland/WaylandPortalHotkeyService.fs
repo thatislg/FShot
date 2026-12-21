@@ -83,6 +83,8 @@ type WaylandPortalHotkeyService() =
     let mutable watchers: IDisposable list = []
     let mutable triggeredCallback: (HotkeyAction -> unit) option = None
     let mutable disposed = false
+    // Danh sách phím đã bind gần nhất, để bỏ qua re-bind khi phím không đổi.
+    let mutable currentBindings: HotkeyBinding list option = None
 
     /// Marshal `onTriggered` sang Avalonia UI thread (D-Bus reader thread không phải UI thread).
     let dispatchAction (action: HotkeyAction) =
@@ -182,6 +184,7 @@ type WaylandPortalHotkeyService() =
                 connection <- Some conn
                 sessionHandle <- Some session
                 watchers <- [ watchActivated conn session ]
+                currentBindings <- Some bindings
                 HotkeyRegistrationStatus.DelegatedToDesktopPortal
 
     let stopInternal () =
@@ -191,6 +194,7 @@ type WaylandPortalHotkeyService() =
                 try w.Dispose() with _ -> ()
             watchers <- []
             sessionHandle <- None
+            currentBindings <- None
             triggeredCallback <- None
             // KHÔNG dispose connection ở đây — DbusConnectionManager sở hữu singleton dùng chung.
 
@@ -213,16 +217,24 @@ type WaylandPortalHotkeyService() =
             else
                 match connection, sessionHandle with
                 | Some conn, Some session ->
-                    // Chạy BindShortcuts trên threadpool (giống Start/startInternal) để tránh
-                    // deadlock async-over-sync trên UI thread: PortalRequestExecutor.Execute
-                    // block bằng GetAwaiter().GetResult(), nếu chạy trên UI thread (từ Settings)
-                    // sẽ đứng hình và không xử lý được sự kiện đóng cửa sổ.
-                    let result =
-                        Task.Run(fun () -> bindShortcuts conn session bindings)
-                            .GetAwaiter().GetResult()
-                    match result with
-                    | Ok () -> HotkeyRegistrationStatus.DelegatedToDesktopPortal
-                    | Error reason -> HotkeyRegistrationStatus.UnsupportedByEnvironment reason
+                    // Bỏ qua re-bind nếu phím không đổi: mỗi lần gọi BindShortcuts, portal
+                    // (GNOME) lại hiện dialog shortcut hệ thống, nên chỉ gọi khi phím thực sự
+                    // thay đổi — tránh mở lại setting khi lưu setting khác (màu, ngôn ngữ...).
+                    if currentBindings = Some bindings then
+                        HotkeyRegistrationStatus.DelegatedToDesktopPortal
+                    else
+                        // Chạy BindShortcuts trên threadpool (giống Start/startInternal) để tránh
+                        // deadlock async-over-sync trên UI thread: PortalRequestExecutor.Execute
+                        // block bằng GetAwaiter().GetResult(), nếu chạy trên UI thread (từ Settings)
+                        // sẽ đứng hình và không xử lý được sự kiện đóng cửa sổ.
+                        let result =
+                            Task.Run(fun () -> bindShortcuts conn session bindings)
+                                .GetAwaiter().GetResult()
+                        match result with
+                        | Ok () ->
+                            currentBindings <- Some bindings
+                            HotkeyRegistrationStatus.DelegatedToDesktopPortal
+                        | Error reason -> HotkeyRegistrationStatus.UnsupportedByEnvironment reason
                 | _ ->
                     HotkeyRegistrationStatus.UnsupportedByEnvironment "not started"
 
