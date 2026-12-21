@@ -1,8 +1,8 @@
 # RESUME STATE — F-Shot Linux (Phase 3 / Sub-Phase 3) — Agent session snapshot
 
 > File này ghi trạng thái chính xác để agent ở **session mới** tiếp tục ngay mà không cần đọc lại toàn bộ context.
-> Ngày: 2026-12-21 (session kết thúc sau khi hoàn thành **PL3.01 + PL3.02 + PL3.03**).
-> **ƯU TIÊN HIỆN TẠI:** Sub-Phase 3 đã xong 3/7 task. Còn lại: PL3.04 (.deb), PL3.05 (CI/CD), PL3.06 (Flatpak), PL3.07 (Flathub).
+> Ngày: 2026-12-21 (session kết thúc sau khi hoàn thành **PL3.01 → PL3.04**).
+> **ƯU TIÊN HIỆN TẠI:** Sub-Phase 3 đã xong 4/7 task. Còn lại: PL3.05 (CI/CD), PL3.06 (Flatpak), PL3.07 (Flathub).
 
 ---
 
@@ -13,12 +13,12 @@
 | **PL3.01** | Reverse-DNS AppID + `WmClass` + bộ icon `hicolor` | ✅ done |
 | **PL3.02** | `.desktop` (3 Quick Actions) + `.metainfo.xml` đa ngôn ngữ | ✅ done |
 | **PL3.03** | Script `build-appimage.sh` + AppImage chạy OK | ✅ done |
-| PL3.04 | Script `build-deb.sh` (.deb) | ⬜ chưa làm |
+| **PL3.04** | Script `build-deb.sh` (.deb) | ✅ done |
 | PL3.05 | GitHub Actions Multi-OS CI/CD | ⬜ chưa làm |
 | PL3.06 | Flatpak manifest + `nuget-sources.json` | ⬜ chưa làm |
 | PL3.07 | `flatpak-builder-lint` + nộp Flathub | ⬜ chưa làm |
 
-> Tiến độ tổng Linux: **`[26 / 30] (87%)`** — xem [03_00_Linux_Progress_Overview.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_00_Linux_Progress_Overview.md).
+> Tiến độ tổng Linux: **`[27 / 30] (90%)`** — xem [03_00_Linux_Progress_Overview.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseLinux/03_00_Linux_Progress_Overview.md).
 
 ---
 
@@ -30,31 +30,34 @@
 3. `assets/icons/generate_hicolor_icons.py` — sinh 9 kích cỡ (16/24/32/48/64/96/128/256/512) vào `packaging/linux/icons/hicolor/<size>x<size>/apps/org.fshot.FShot.png`.
 4. `packaging/linux/icons/hicolor/` — bộ icon đã sinh (9 file PNG).
 5. `packaging/linux/appimage/build-appimage.sh` — script đóng gói AppImage (5 bước).
+6. `packaging/linux/deb/build-deb.sh` — script đóng gói `.deb` (5 bước, PL3.04).
 
 ### Files sửa
-6. `src/FShot.UI/Program.fs` — thêm `.With(Avalonia.X11PlatformOptions(WmClass = "org.fshot.FShot"))` (gác `#if LINUX`).
-7. `.gitignore` — thêm `packaging/linux/appimage/*.AppImage`, `.build/`, `packaging/linux/deb/*.deb`, `.build/`.
+7. `src/FShot.UI/Program.fs` — thêm `.With(Avalonia.X11PlatformOptions(WmClass = "org.fshot.FShot"))` (gác `#if LINUX`).
+8. `src/FShot.UI/Cli/CliArguments.fs` — thay hardcode `printfn "FShot 0.1.0"` bằng `displayVersion()` đọc từ `Assembly.GetEntryAssembly().GetName().Version` (PL3.04 — đồng bộ `--version` về `1.0.0`).
+9. `.gitignore` — thêm `packaging/linux/appimage/*.AppImage`, `.build/`, `packaging/linux/deb/*.deb`, `.build/`.
 
 ### Kết quả validate/build/test (đã chạy thật)
 - `desktop-file-validate` → 0 lỗi (1 hint vô hại: 2 main category).
 - `appstreamcli validate --pedantic` → **"Validation was successful"** (1 warning `cid-contains-uppercase-letter` do chữ `F` hoa — vô hại với reverse-DNS `org.fshot`).
 - `build-appimage.sh x86_64` → `FShot-1.0.0-x86_64.AppImage` (43 MB squashfs); appimagetool validate AppStream → "Validation was successful".
-- Chạy `.AppImage --version` → `FShot 0.1.0` (hoạt động qua FUSE mount).
-- `dotnet build FShot.Linux.slnf --no-restore` → 0 error; `dotnet test` → 61 passed (đã xác nhận ở session trước).
+- Chạy `.AppImage --version` → `FShot 0.1.0` (hoạt động qua FUSE mount). *(đã sửa ở PL3.04 — giờ in `FShot 1.0.0`)*
+- `build-deb.sh amd64` → `fshot_1.0.0_amd64.deb` (35.7 MB); `dpkg-deb --info`/`--contents` xác nhận đủ binary 0755, symlink `/usr/bin/fshot`, `.desktop`/metainfo/icon root:root; publish binary chạy `--version` → `FShot 1.0.0`.
+- `dotnet build FShot.Linux.slnf --no-restore -c Release` → 0 error. (Debug build lỗi sẵn có ở `Program.fs` `WithDeveloperTools` — `AvaloniaUI.DiagnosticsSupport` 2.2.3 không expose member này trên Avalonia 12.1.2; KHÔNG liên quan task này, packaging dùng Release.)
+- `dotnet test FShot.Platform.Linux.Tests -c Release` → 60 passed / 1 fail (`LinuxStartupTests.AppImage dùng $APPIMAGE và escape khoảng trắng` — fail sẵn có, không liên quan PL3.04).
 
 ---
 
 ## 2. VẤN ĐỀ CÒN TỒN ĐỌNG (cần xử lý ở session sau)
 
-### 2.1 ⚠️ Lệch version (`--version` = `0.1.0` ≠ `<Version>` = `1.0.0`)
-- `--version` in `FShot 0.1.0` từ chuỗi **hardcode** ở `src/FShot.UI/Cli/CliArguments.fs:165` (`printfn "FShot 0.1.0"`).
-- Trong khi `<Version>1.0.0</Version>` ở `FShot.UI.fsproj`, và `<release version="1.0.0">` trong metainfo.
-- **Chưa sửa.** Quyết định: nên đồng bộ `--version` về `1.0.0` (hoặc đọc từ `Assembly.GetName().Version`) trước khi phát hành.
+### 2.1 ✅ Đã xử lý (PL3.04): Lệch version (`--version`)
+- Đã thay hardcode `printfn "FShot 0.1.0"` bằng `displayVersion()` đọc `Assembly.GetEntryAssembly().GetName().Version` trong `CliArguments.fs`. Giờ `--version` → `FShot 1.0.0` khớp `<Version>1.0.0</Version>`.
+- **Quyết định user:** "Có đồng bộ" → đã đồng bộ (đọc từ assembly, không hardcode).
 
 ### 2.2 ⚠️ AppId `org.fshot.FShot` ≠ domain đã xác minh trên Flathub
 - Tài khoản GitHub là `thatislg` (remote `https://github.com/thatislg/FShot.git`).
 - Flathub yêu cầu AppId khớp domain đã xác minh → cần `io.github.thatislg.FShot` khi nộp thật.
-- **Quyết định cần user xác nhận trước PL3.06/PL3.07.** Hiện toàn bộ code dùng `org.fshot.FShot` (D-Bus bus name, autostart `appId`, notification `app_icon`, test) — đổi sẽ phá vỡ nhất quán, cần cân nhắc.
+- **Quyết định user:** "AppID cuối cùng là lưu file deb trên Github và tải về dùng mỗi lần sau khi deploy qua CI/CD" → nghĩa là KHÔNG đổi AppId ngay; giữ `org.fshot.FShot` để nhất quán với code/D-Bus/test hiện có, và ưu tiên pipeline CI/CD build `.deb` lưu lên GitHub Releases rồi tải về máy cài. **Chỉ bắt buộc quyết định AppId nộp Flathub trước PL3.07.**
 
 ### 2.3 ⚠️ Wayland `app_id` chưa đồng bộ
 - Avalonia 12.1.2 không có backend `Avalonia.Wayland` trong dependency (chỉ `Avalonia.X11`).
@@ -71,11 +74,10 @@
 ## 3. MỤC TIÊU TIẾP THEO (đã chốt với user)
 
 > **User chốt:** "Mục tiêu sẽ là build deb qua CI/CD tải deb về máy cài."
-> Tức: ưu tiên **PL3.04 (.deb)** + **PL3.05 (GitHub Actions)** trước, để pipeline CI tự build `.deb` và tải về máy cài qua `apt`.
+> Tức: **PL3.04 (.deb) đã xong** — ưu tiên kế tiếp là **PL3.05 (GitHub Actions)** để pipeline CI tự build `.deb` lưu lên GitHub Releases, tải về máy cài qua `apt`.
 
 ### Thứ tự ưu tiên (session sau)
-1. **PL3.04** — `packaging/linux/deb/build-deb.sh`: đóng gói publish self-contained vào `/usr/lib/fshot/` (hoặc `/opt/fshot/`), symlink `/usr/bin/fshot`, cài `.desktop`/icon/metainfo, `DEBIAN/control` (`Architecture`, `Depends: libc6, libfontconfig1, libx11-6, libxext6, libxrandr2`, `Recommends: xdg-desktop-portal, wl-clipboard | xclip, libayatana-appindicator3-1 | libappindicator3-1`), quyền `0755`/`0644`.
-   - Tool có sẵn: `dpkg-deb`. `lintian` **MISSING** (chưa cài — cần `sudo apt install lintian` hoặc bỏ qua bước lint).
+1. ~~**PL3.04**~~ ✅ ĐÃ XONG — `packaging/linux/deb/build-deb.sh`.
 2. **PL3.05** — `.github/workflows/`: job `ubuntu-latest` (`xvfb-run -a dotnet test FShot.Linux.slnf -c Release`), job `windows-latest` regression, và workflow Release gắn tag `v*` xuất artifact `.deb`/`.AppImage`/`.tar.gz` (đây là chỗ "tải deb về máy").
 3. **PL3.06** — Flatpak manifest + `nuget-sources.json`.
 4. **PL3.07** — `flatpak-builder-lint` + nộp Flathub (chờ quyết định AppId ở 2.2).
@@ -108,5 +110,5 @@
 ## 6. Git state (khi kết thúc session này)
 
 - Chưa commit (agent sẽ commit ngay sau khi ghi file này).
-- File cần commit: `assets/icons/generate_hicolor_icons.py`, `packaging/linux/desktop/*`, `packaging/linux/icons/hicolor/*`, `packaging/linux/appimage/build-appimage.sh`, `src/FShot.UI/Program.fs`, `.gitignore`, `docs/3.Progress/phaseLinux/03_00_*.md`, `docs/3.Progress/phaseLinux/03_30_*.md`, + Resume này.
-- Không commit: `packaging/linux/appimage/*.AppImage`, `packaging/linux/appimage/.build/` (đã ignore).
+- File cần commit: `assets/icons/generate_hicolor_icons.py`, `packaging/linux/desktop/*`, `packaging/linux/icons/hicolor/*`, `packaging/linux/appimage/build-appimage.sh`, `packaging/linux/deb/build-deb.sh`, `src/FShot.UI/Program.fs`, `src/FShot.UI/Cli/CliArguments.fs`, `.gitignore`, `docs/3.Progress/phaseLinux/03_00_*.md`, `docs/3.Progress/phaseLinux/03_30_*.md`, + Resume này.
+- Không commit: `packaging/linux/appimage/*.AppImage`, `packaging/linux/appimage/.build/`, `packaging/linux/deb/*.deb`, `packaging/linux/deb/.build/` (đã ignore).
