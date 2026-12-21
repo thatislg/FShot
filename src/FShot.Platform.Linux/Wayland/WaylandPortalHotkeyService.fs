@@ -213,7 +213,14 @@ type WaylandPortalHotkeyService() =
             else
                 match connection, sessionHandle with
                 | Some conn, Some session ->
-                    match bindShortcuts conn session bindings with
+                    // Chạy BindShortcuts trên threadpool (giống Start/startInternal) để tránh
+                    // deadlock async-over-sync trên UI thread: PortalRequestExecutor.Execute
+                    // block bằng GetAwaiter().GetResult(), nếu chạy trên UI thread (từ Settings)
+                    // sẽ đứng hình và không xử lý được sự kiện đóng cửa sổ.
+                    let result =
+                        Task.Run(fun () -> bindShortcuts conn session bindings)
+                            .GetAwaiter().GetResult()
+                    match result with
                     | Ok () -> HotkeyRegistrationStatus.DelegatedToDesktopPortal
                     | Error reason -> HotkeyRegistrationStatus.UnsupportedByEnvironment reason
                 | _ ->
