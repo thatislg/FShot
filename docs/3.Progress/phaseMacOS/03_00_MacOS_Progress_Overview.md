@@ -1,8 +1,8 @@
 # F-Shot macOS — Master Progress Tracking
 
 - **Cập nhật gần nhất:** 2026-12-22
-- **Tiến độ tổng quan:** `[ 27 / 29 ] Tasks thực thi hoàn thành (93%)` — *(**Sub-Phase 1: 5/5 (100%)**, **Sub-Phase 2: 9/9 (100%)**, **Sub-Phase 3: 9/9 (100%)**, **Sub-Phase 4: 4/6 (67%)** trên macOS `arm64` với `.NET SDK 8.0.425`)*
-- **Mục tiêu hiện tại:** Tiếp tục **Sub-Phase 4 (`PM4.05`)** — thiết lập workflow GitHub Actions tách riêng `.github/workflows/macos-build.yml` (`macos-latest`).
+- **Tiến độ tổng quan:** `[ 28 / 29 ] Tasks thực thi hoàn thành (97%)` — *(**Sub-Phase 1: 5/5 (100%)**, **Sub-Phase 2: 9/9 (100%)**, **Sub-Phase 3: 9/9 (100%)**, **Sub-Phase 4: 5/6 (83%)** trên macOS `arm64` với `.NET SDK 8.0.425`)*
+- **Mục tiêu hiện tại:** **`PM4.06` đang chốt nghiệm thu thủ công** — toàn bộ kiểm tra tự động Zero-Regression & TCC capture cơ bản đã PASS; còn các mục QA phần cứng thực tế trên macOS (xem `03_99_Resume_State_PM4.06.md`).
 - **Nguyên tắc session:** Mỗi task `PMx.yy` được chia nhỏ để **hoàn thành gọn trong 1 session** (có rõ tài liệu thiết kế liên kết, phạm vi file được phép sửa, tiêu chí nghiệm thu và bước bàn giao session tiếp theo).
 
 > **Cam kết Zero-Regression bắt buộc ở mọi task:**  
@@ -18,7 +18,7 @@
 | **Sub-Phase 1: Foundation, Build & Native Shim PoC** | Khung `FShot.Platform.MacOS`, `FShot.MacOS.slnf`, điểm nối tối thiểu `FShot.UI`, khung `libfshot_macos.dylib`, test project | **DONE** | **5 / 5 (100%)** | [03_10_SubPhase1_Foundation_And_Build_Progress.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_10_SubPhase1_Foundation_And_Build_Progress.md) |
 | **Sub-Phase 2: macOS Core Services** | Env Detector, TCC, Paths, PackageInfo, Unix Socket IPC, Startup, Clipboard, Finder, Notifications | **DONE** | **9 / 9 (100%)** | [03_20_SubPhase2_MacOS_Core_Services_Progress.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_20_SubPhase2_MacOS_Core_Services_Progress.md) |
 | **Sub-Phase 3: Capture, Overlay, Hotkeys & UX** | Screen/DPI, `ScreenCaptureKit`, `Display P3 → sRGB`, Fallback, Overlay Spaces/Notch, Carbon Hotkeys, Tray/Font UX | **DONE** | **9 / 9 (100%)** | [03_30_SubPhase3_Capture_Overlay_Hotkeys_Progress.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_30_SubPhase3_Capture_Overlay_Hotkeys_Progress.md) |
-| **Sub-Phase 4: Packaging, Signing, CI & QA** | `Info.plist`/`.icns`/entitlements, `.app`, `.dmg`, signing & notarization, GitHub Actions `macos-latest`, QA | **IN PROGRESS** | 4 / 6 | [03_40_SubPhase4_Packaging_Signing_CI_Progress.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_40_SubPhase4_Packaging_Signing_CI_Progress.md) |
+| **Sub-Phase 4: Packaging, Signing, CI & QA** | `Info.plist`/`.icns`/entitlements, `.app`, `.dmg`, signing & notarization, GitHub Actions `macos-latest`, QA | **IN PROGRESS** | 5 / 6 | [03_40_SubPhase4_Packaging_Signing_CI_Progress.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_40_SubPhase4_Packaging_Signing_CI_Progress.md) |
 
 > **Mẫu bàn giao giữa các session:** Sau mỗi task, cập nhật ngắn gọn theo [03_01_Resume_State_Template.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_01_Resume_State_Template.md) để session mới nắm ngay trạng thái mà không phải đọc lại lịch sử cũ.
 
@@ -78,5 +78,5 @@
 - [x] **PM4.02** Viết script `build-app.sh` lắp ráp `FShot.app` self-contained (`osx-arm64` / `osx-x64`).
 - [x] **PM4.03** Viết script `build-dmg.sh` đóng gói file cài đặt `.dmg` kéo-thả vào `/Applications`.
 - [x] **PM4.04** Viết script `sign-and-notarize.sh` (inside-out `codesign`, Hardened Runtime, `notarytool`, `stapler`).
-- [ ] **PM4.05** Thiết lập workflow CI tách riêng `.github/workflows/macos-build.yml` (`macos-latest`).
+- [x] **PM4.05** Thiết lập workflow CI tách riêng `.github/workflows/macos-build.yml` (`macos-latest`).
 - [ ] **PM4.06** Chạy ma trận QA trên máy Mac thực tế & chốt kiểm tra zero-regression Windows/Linux.

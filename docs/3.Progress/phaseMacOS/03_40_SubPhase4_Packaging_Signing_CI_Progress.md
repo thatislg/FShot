@@ -1,6 +1,6 @@
 # F-Shot macOS Progress — Sub-Phase 4: Packaging, Signing, CI & Final QA
 
-- **Trạng thái:** IN PROGRESS (4 / 6 tasks)
+- **Trạng thái:** IN PROGRESS (5 / 6 tasks)
 - **File tổng quan:** [03_00_MacOS_Progress_Overview.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_00_MacOS_Progress_Overview.md)
 - **Phạm vi tuyệt đối:** Chỉ tạo/sửa trong `packaging/macos/` và workflow mới `.github/workflows/macos-build.yml`. **Không chạm** `FShot.Packaging/`, `packaging/linux/`, `ci.yml`, `release.yml`.
 - **Mục tiêu nghiệm thu Sub-Phase 4:** Đóng gói được `FShot.app` và `.dmg` cho `osx-arm64` / `osx-x64`, có quy trình ký & notarize, CI macOS chạy xanh, và xác nhận zero-regression Windows/Linux.
@@ -56,9 +56,9 @@
 - **Thiết kế liên kết:**
   - [04_01_AppBundleSigningAndDistribution.md](file:///Users/lmo1720/Self-App/FShot/docs/2.Design/Phase3/04_MacOS_Packaging_And_CI/04_01_AppBundleSigningAndDistribution.md) (mục 5)
 - **Checklist:**
-  - [ ] Tạo workflow tách riêng chạy trên `macos-latest` (không sửa `ci.yml` / `release.yml` hiện có).
-  - [ ] Build + chạy `dotnet test FShot.MacOS.slnf -c Release`.
-  - [ ] Build `libfshot_macos.dylib`, đóng gói `.app`/`.dmg` và upload artifact; bước signing/notarization chỉ chạy khi secrets Apple được cấu hình.
+  - [x] Tạo workflow tách riêng chạy trên `macos-latest` (không sửa `ci.yml` / `release.yml` hiện có).
+  - [x] Build + chạy `dotnet test FShot.MacOS.slnf -c Release`.
+  - [x] Build `libfshot_macos.dylib`, đóng gói `.app`/`.dmg` và upload artifact; bước signing/notarization chỉ chạy khi secrets Apple được cấu hình.
 
 ---
 
@@ -66,11 +66,12 @@
 - **Thiết kế liên kết:**
   - [04_02_ExecutionPlanAndTesting.md](file:///Users/lmo1720/Self-App/FShot/docs/2.Design/Phase3/04_MacOS_Packaging_And_CI/04_02_ExecutionPlanAndTesting.md) (mục 2–3)
 - **Checklist:**
-  - [ ] Hoàn thành toàn bộ 10 dòng kiểm thử macOS (TCC, Mixed-DPI/negative `X`, `Display P3`, Fullscreen Space, Notch, Auto-hide Menu bar/Dock, Clipboard one-shot, Socket path > 90 ký tự, Carbon Hotkeys, Font `vi`/`ja`).
-  - [ ] Xác nhận checklist bảo toàn Windows & Linux:
-    - [ ] `git diff src/FShot.Platform.Win32/` rỗng.
-    - [ ] `git diff src/FShot.Platform.Linux/` rỗng.
-    - [ ] `git diff src/FShot.Core/ src/FShot.Rendering.Skia/ src/FShot.Platform.Abstractions/ src/FShot.Platform.Common/` rỗng.
-    - [ ] `git diff FShot.Packaging/ packaging/linux/` rỗng.
-    - [ ] Trong `src/FShot.UI/`, chỉ có thêm nhánh `OSX`/`MACOS` ở `FShot.UI.fsproj` và `Program.fs`.
-    - [ ] CI Windows và Linux tiếp tục pass nguyên trạng.
+  - [ ] Hoàn thành toàn bộ 10 dòng kiểm thử macOS (TCC ✅ đã verify local; còn lại: Mixed-DPI/negative `X`, `Display P3`, Fullscreen Space, Notch, Auto-hide Menu bar/Dock, Clipboard one-shot, Socket path > 90 ký tự, Carbon Hotkeys, Font `vi`/`ja` — cần người dùng test trên phần cứng thực tế).
+  - [x] Xác nhận checklist bảo toàn Windows & Linux (đã chạy `git diff --stat ac64a70..HEAD` + working tree):
+    - [x] `git diff src/FShot.Platform.Win32/` rỗng.
+    - [x] `git diff src/FShot.Platform.Linux/` rỗng.
+    - [x] `git diff src/FShot.Core/ src/FShot.Rendering.Skia/ src/FShot.Platform.Abstractions/ src/FShot.Platform.Common/` rỗng.
+    - [x] `git diff FShot.Packaging/ packaging/linux/` rỗng.
+    - [x] `git diff .github/workflows/ci.yml .github/workflows/release.yml` rỗng.
+    - [x] `git diff src/FShot.UI/` rỗng trong toàn bộ Sub-Phase 4.
+    - [ ] CI Windows và Linux tiếp tục pass nguyên trạng *(xác nhận trên GitHub Actions sau khi push)*.

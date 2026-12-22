@@ -1,0 +1,186 @@
+name: macOS Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/FShot.Platform.MacOS/**'
+      - 'tests/FShot.Platform.MacOS.Tests/**'
+      - 'packaging/macos/**'
+      - '.github/workflows/macos-build.yml'
+    tags:
+      - 'v*'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/FShot.Platform.MacOS/**'
+      - 'tests/FShot.Platform.MacOS.Tests/**'
+      - 'packaging/macos/**'
+      - '.github/workflows/macos-build.yml'
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: 'Target architecture to package'
+        required: false
+        default: 'osx-arm64'
+        type: choice
+        options:
+          - osx-arm64
+          - osx-x64
+          - both
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Build & Test trên macOS (tách hoàn toàn khỏi ci.yml / release.yml).
+  # ---------------------------------------------------------------------------
+  test:
+    name: Build & Test (macOS)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build native shim (host arch)
+        run: bash src/FShot.Platform.MacOS/native/build-shim.sh host
+
+      - name: Build & Test FShot.MacOS.slnf
+        run: dotnet test FShot.MacOS.slnf -c Release
+
+  # ---------------------------------------------------------------------------
+  # Đóng gói FShot.app & .dmg cho osx-arm64 / osx-x64.
+  # Bước ký Developer ID & notarization chỉ chạy khi đã cấu hình Apple secrets.
+  # ---------------------------------------------------------------------------
+  package:
+    name: Package (${{ matrix.rid }})
+    needs: test
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: [osx-arm64, osx-x64]
+    steps:
+      - name: Check if target arch is enabled for this run
+        id: filter
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            CHOICE="${{ inputs.arch }}"
+            if [[ "$CHOICE" == "both" || "$CHOICE" == "${{ matrix.rid }}" ]]; then
+              echo "run=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "run=false" >> "$GITHUB_OUTPUT"
+            fi
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ matrix.rid }}" == "osx-arm64" ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            # Chỉ build osx-x64 trên tag release hoặc workflow_dispatch để tiết kiệm phút CI macOS
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout
+        if: steps.filter.outputs.run == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        if: steps.filter.outputs.run == 'true'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build FShot.app
+        if: steps.filter.outputs.run == 'true'
+        env:
+          DOTNET: dotnet
+        run: bash packaging/macos/build-app.sh ${{ matrix.rid }}
+
+      - name: Check Apple signing secrets
+        if: steps.filter.outputs.run == 'true'
+        id: secrets
+        env:
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          CODESIGN_IDENTITY: ${{ secrets.CODESIGN_IDENTITY }}
+        run: |
+          if [[ -n "$APPLE_CERTIFICATE_BASE64" && -n "$CODESIGN_IDENTITY" ]]; then
+            echo "has_signing=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_signing=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Import Developer ID certificate
+        if: steps.filter.outputs.run == 'true' && steps.secrets.outputs.has_signing == 'true'
+        env:
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD || 'temp-ci-keychain' }}
+        run: |
+          KEYCHAIN_PATH="$RUNNER_TEMP/build.keychain-db"
+          CERT_PATH="$RUNNER_TEMP/certificate.p12"
+          echo "$APPLE_CERTIFICATE_BASE64" | base64 --decode > "$CERT_PATH"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$APPLE_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH" login.keychain-db
+          rm -f "$CERT_PATH"
+
+      - name: Sign FShot.app (Developer ID)
+        if: steps.filter.outputs.run == 'true' && steps.secrets.outputs.has_signing == 'true'
+        env:
+          CODESIGN_IDENTITY: ${{ secrets.CODESIGN_IDENTITY }}
+        run: |
+          bash packaging/macos/sign-and-notarize.sh \
+            --app packaging/macos/out/FShot.app \
+            --skip-notarize
+
+      - name: Sign FShot.app (ad-hoc fallback)
+        if: steps.filter.outputs.run == 'true' && steps.secrets.outputs.has_signing != 'true'
+        run: |
+          bash packaging/macos/sign-and-notarize.sh \
+            --ad-hoc \
+            --app packaging/macos/out/FShot.app
+
+      - name: Build DMG installer
+        if: steps.filter.outputs.run == 'true'
+        run: bash packaging/macos/build-dmg.sh ${{ matrix.rid }}
+
+      - name: Sign, notarize & staple DMG (Developer ID)
+        if: steps.filter.outputs.run == 'true' && steps.secrets.outputs.has_signing == 'true'
+        env:
+          CODESIGN_IDENTITY: ${{ secrets.CODESIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          DMG_FILE="$(ls packaging/macos/out/FShot-*.dmg | head -n1)"
+          if [[ -n "$APPLE_ID" && -n "$APPLE_TEAM_ID" && -n "$APPLE_APP_PASSWORD" ]]; then
+            bash packaging/macos/sign-and-notarize.sh \
+              --app packaging/macos/out/FShot.app \
+              --dmg "$DMG_FILE"
+          else
+            echo "Notarization secrets missing; signing DMG without notarization."
+            bash packaging/macos/sign-and-notarize.sh \
+              --app packaging/macos/out/FShot.app \
+              --dmg "$DMG_FILE" \
+              --skip-notarize
+          fi
+
+      - name: Upload DMG artifact
+        if: steps.filter.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fshot-macos-${{ matrix.rid }}
+          path: packaging/macos/out/*.dmg
+          if-no-files-found: error
