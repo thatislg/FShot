@@ -128,8 +128,14 @@ type MacCaptureService
         ?captureCg: uint32 -> byte[] -> int * int * int * int
     ) =
 
+    let defaultCheckPermission () : bool =
+        match MacTccPermissionHelper.ensureScreenRecordingPermissionOnce () with
+        | ScreenCapturePermissionStatus.Granted -> true
+        | ScreenCapturePermissionStatus.DeniedPromptRequested
+        | ScreenCapturePermissionStatus.DeniedAlreadyRequested -> false
+
     let checkPermission =
-        defaultArg hasScreenRecordingPermission MacTccPermissionHelper.hasScreenRecordingPermission
+        defaultArg hasScreenRecordingPermission defaultCheckPermission
 
     let checkGuiSession =
         defaultArg hasGuiSession MacNative.hasGuiSession
