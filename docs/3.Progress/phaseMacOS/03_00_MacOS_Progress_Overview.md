@@ -1,8 +1,8 @@
 # F-Shot macOS — Master Progress Tracking
 
 - **Cập nhật gần nhất:** 2026-12-22
-- **Tiến độ tổng quan:** `[ 5 / 29 ] Tasks thực thi hoàn thành (17%)` — *(**Sub-Phase 1 hoàn thành 5 / 5 (100%)** trên macOS `arm64` với `.NET SDK 8.0.425`)*
-- **Mục tiêu hiện tại:** Bắt đầu **Sub-Phase 2 (`PM2.01`)** — triển khai `MacEnvironmentDetector` và `PlatformCapabilities`.
+- **Tiến độ tổng quan:** `[ 8 / 29 ] Tasks thực thi hoàn thành (28%)` — *(Sub-Phase 1 hoàn thành **5 / 5**, Sub-Phase 2 đang thực hiện **3 / 9** trên macOS `arm64` với `.NET SDK 8.0.425`)*
+- **Mục tiêu hiện tại:** Tiếp tục **Sub-Phase 2 (`PM2.04`)** — triển khai `MacPackageInfo` (nhận diện `MacAppBundle` / `Unpackaged`, `IsSandboxed`, đọc `CFBundleShortVersionString`).
 - **Nguyên tắc session:** Mỗi task `PMx.yy` được chia nhỏ để **hoàn thành gọn trong 1 session** (có rõ tài liệu thiết kế liên kết, phạm vi file được phép sửa, tiêu chí nghiệm thu và bước bàn giao session tiếp theo).
 
 > **Cam kết Zero-Regression bắt buộc ở mọi task:**  
@@ -16,7 +16,7 @@
 | :--- | :--- | :---: | :---: | :--- |
 | **Chuẩn bị: Investigation & Design** | Nghiên cứu kỹ thuật, ràng buộc kế thừa, 4 cụm thiết kế (10 file) | **DONE** | **10 / 10 (100%)** | [2.Design/Phase3](file:///Users/lmo1720/Self-App/FShot/docs/2.Design/Phase3) |
 | **Sub-Phase 1: Foundation, Build & Native Shim PoC** | Khung `FShot.Platform.MacOS`, `FShot.MacOS.slnf`, điểm nối tối thiểu `FShot.UI`, khung `libfshot_macos.dylib`, test project | **DONE** | **5 / 5 (100%)** | [03_10_SubPhase1_Foundation_And_Build_Progress.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_10_SubPhase1_Foundation_And_Build_Progress.md) |
-| **Sub-Phase 2: macOS Core Services** | Env Detector, TCC, Paths, PackageInfo, Unix Socket IPC, Startup, Clipboard, Finder, Notifications | **NOT STARTED** | 0 / 9 | [03_20_SubPhase2_MacOS_Core_Services_Progress.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_20_SubPhase2_MacOS_Core_Services_Progress.md) |
+| **Sub-Phase 2: macOS Core Services** | Env Detector, TCC, Paths, PackageInfo, Unix Socket IPC, Startup, Clipboard, Finder, Notifications | **IN PROGRESS** | 3 / 9 | [03_20_SubPhase2_MacOS_Core_Services_Progress.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_20_SubPhase2_MacOS_Core_Services_Progress.md) |
 | **Sub-Phase 3: Capture, Overlay, Hotkeys & UX** | Screen/DPI, `ScreenCaptureKit`, `Display P3 → sRGB`, Fallback, Overlay Spaces/Notch, Carbon Hotkeys, Tray/Font UX | **NOT STARTED** | 0 / 9 | [03_30_SubPhase3_Capture_Overlay_Hotkeys_Progress.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_30_SubPhase3_Capture_Overlay_Hotkeys_Progress.md) |
 | **Sub-Phase 4: Packaging, Signing, CI & QA** | `Info.plist`/`.icns`/entitlements, `.app`, `.dmg`, signing & notarization, GitHub Actions `macos-latest`, QA | **NOT STARTED** | 0 / 6 | [03_40_SubPhase4_Packaging_Signing_CI_Progress.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_40_SubPhase4_Packaging_Signing_CI_Progress.md) |
 
@@ -52,9 +52,9 @@
 - [x] **PM1.05** Dựng khung native shim mỏng `libfshot_macos.dylib` (C ABI + script compile `arm64`/`x86_64`) và PoC nạp từ .NET 8.
 
 ### Sub-Phase 2: macOS Core Services (`03_20`)
-- [ ] **PM2.01** Triển khai `MacEnvironmentDetector` (phiên bản macOS, arch, `.app`/sandbox, `HasSeparateSpaces`) và `PlatformCapabilities`.
-- [ ] **PM2.02** Triển khai `MacTccPermissionHelper` (Screen Recording, Accessibility, deep link System Settings, macOS 15+ check).
-- [ ] **PM2.03** Triển khai `MacPlatformPaths` (`~/Library/...`, `~/Pictures`, `flameshot.ini`).
+- [x] **PM2.01** Triển khai `MacEnvironmentDetector` (phiên bản macOS, arch, `.app`/sandbox, `HasSeparateSpaces`) và `PlatformCapabilities`.
+- [x] **PM2.02** Triển khai `MacTccPermissionHelper` (Screen Recording, Accessibility, deep link System Settings, macOS 15+ check).
+- [x] **PM2.03** Triển khai `MacPlatformPaths` (`~/Library/...`, `~/Pictures`, `flameshot.ini`).
 - [ ] **PM2.04** Triển khai `MacPackageInfo` (nhận diện `MacAppBundle` / `Unpackaged`, `IsSandboxed`, đọc `CFBundleShortVersionString`).
 - [ ] **PM2.05** Triển khai `MacSingleInstanceService` (Unix Domain Socket, xử lý giới hạn `sun_path` 104 byte, stale socket recovery).
 - [ ] **PM2.06** Triển khai `MacStartupService` (`SMAppService.mainApp` cho macOS 13+ `.app`, fallback `LaunchAgents` plist).

@@ -1,6 +1,6 @@
 # F-Shot macOS Progress — Sub-Phase 2: macOS Core Services
 
-- **Trạng thái:** NOT STARTED (0 / 9 tasks)
+- **Trạng thái:** IN PROGRESS (3 / 9 tasks)
 - **File tổng quan:** [03_00_MacOS_Progress_Overview.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_00_MacOS_Progress_Overview.md)
 - **Phạm vi tuyệt đối:** Chỉ tạo/sửa file trong `src/FShot.Platform.MacOS/` và `tests/FShot.Platform.MacOS.Tests/`.
 - **Mục tiêu nghiệm thu Sub-Phase 2:** Hoàn chỉnh toàn bộ 9 dịch vụ hệ thống nền của macOS và nối vào `MacPlatformServicesFactory`, có unit test riêng cho từng module.
@@ -15,9 +15,9 @@
 - **Thiết kế liên kết:**
   - [01_02_TccPermissionsAndEnvironment.md](file:///Users/lmo1720/Self-App/FShot/docs/2.Design/Phase3/01_Platform_MacOS_Core/01_02_TccPermissionsAndEnvironment.md) (mục 1)
 - **Checklist:**
-  - [ ] Thu thập `MacOsVersion`, `Architecture`, `IsAppBundle`, `IsSandboxed`, `HasSeparateSpaces` (`com.apple.spaces` / `spans-displays`), `DisplayServer` (`Quartz` vs `Headless`).
-  - [ ] Ánh xạ sang `PlatformCapabilities` (`SupportsVirtualDesktopOverlay = not HasSeparateSpaces`, `SupportsProgrammaticGlobalHotkeys = true`, `SupportsSystemTray = true`).
-  - [ ] Viết unit test kiểm tra mọi nhánh phát hiện môi trường.
+  - [x] Thu thập `MacOsVersion`, `Architecture`, `IsAppBundle`, `IsSandboxed`, `HasSeparateSpaces` (`com.apple.spaces` / `spans-displays`), `DisplayServer` (`Quartz` vs `Headless`).
+  - [x] Ánh xạ sang `PlatformCapabilities` (`SupportsVirtualDesktopOverlay = not HasSeparateSpaces`, `SupportsProgrammaticGlobalHotkeys = true`, `SupportsSystemTray = true`).
+  - [x] Viết unit test kiểm tra mọi nhánh phát hiện môi trường.
 
 ---
 
@@ -25,9 +25,9 @@
 - **Thiết kế liên kết:**
   - [01_02_TccPermissionsAndEnvironment.md](file:///Users/lmo1720/Self-App/FShot/docs/2.Design/Phase3/01_Platform_MacOS_Core/01_02_TccPermissionsAndEnvironment.md) (mục 2)
 - **Checklist:**
-  - [ ] P/Invoke `CGPreflightScreenCaptureAccess`, `CGRequestScreenCaptureAccess` (`CoreGraphics`) và `AXIsProcessTrusted` (`ApplicationServices`).
-  - [ ] Thêm hàm trả deep link mở đúng trang cài đặt (`x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture`).
-  - [ ] Đảm bảo cơ chế **chỉ gọi request tối đa 1 lần** và **không cache vĩnh viễn** `true` (phục vụ prompt định kỳ macOS 15+).
+  - [x] P/Invoke `CGPreflightScreenCaptureAccess`, `CGRequestScreenCaptureAccess` (`CoreGraphics`) và `AXIsProcessTrusted` (`ApplicationServices`).
+  - [x] Thêm hàm trả deep link mở đúng trang cài đặt (`x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture`).
+  - [x] Đảm bảo cơ chế **chỉ gọi request tối đa 1 lần** và **không cache vĩnh viễn** `true` (phục vụ prompt định kỳ macOS 15+).
 
 ---
 
@@ -36,8 +36,8 @@
   - [01_03_PathsIpcStartupAndSystemServices.md](file:///Users/lmo1720/Self-App/FShot/docs/2.Design/Phase3/01_Platform_MacOS_Core/01_03_PathsIpcStartupAndSystemServices.md) (mục 1.1)
   - [01_03_SystemIntegrationContracts.md](file:///Users/lmo1720/Self-App/FShot/docs/2.Design/Phase2/01_Platform_Abstractions/01_03_SystemIntegrationContracts.md) (mục 1.1)
 - **Checklist:**
-  - [ ] Cài đặt `IPlatformPaths`: `~/Library/Application Support/FShot`, `~/Library/Caches/FShot`, `~/Library/Logs/FShot`, `$TMPDIR/fshot` (hoặc fallback `/tmp/fshot-<uid>`), `~/Pictures`, `~/.config/flameshot/flameshot.ini`.
-  - [ ] Viết unit test kiểm chứng đường dẫn đầy đủ, không rỗng và không phụ thuộc cwd.
+  - [x] Cài đặt `IPlatformPaths`: `~/Library/Application Support/FShot`, `~/Library/Caches/FShot`, `~/Library/Logs/FShot`, `$TMPDIR/fshot` (hoặc fallback `/tmp/fshot-<uid>`), `~/Pictures`, `~/.config/flameshot/flameshot.ini`.
+  - [x] Viết unit test kiểm chứng đường dẫn đầy đủ, không rỗng và không phụ thuộc cwd.
 
 ---
 

@@ -10,6 +10,9 @@
   <ItemGroup>
     <Compile Include="AssemblyInfo.fs" />
     <Compile Include="MacPlatformBootstrapTests.fs" />
+    <Compile Include="MacEnvironmentDetectorTests.fs" />
+    <Compile Include="MacTccPermissionHelperTests.fs" />
+    <Compile Include="MacPlatformPathsTests.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 
