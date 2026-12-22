@@ -14,7 +14,11 @@ open FShot.Core.Geometry
 open FShot.Platform.Win32
 open FShot.Platform.Win32.Capture
 #else
+#if MACOS
+open FShot.Platform.MacOS
+#else
 open FShot.Platform.Linux
+#endif
 #endif
 open FShot.Platform.Common.Config
 open FShot.Platform.Abstractions.Platform
@@ -278,12 +282,16 @@ module Program =
 #if WINDOWS
         App.Platform <- Win32PlatformServices.create(new AvaloniaNotificationService())
 #else
+#if MACOS
+        App.Platform <- MacPlatformServicesFactory.create(new AvaloniaNotificationService())
+#else
         App.Platform <- LinuxPlatformServicesFactory.create(new AvaloniaNotificationService())
         // Nối lệnh D-Bus `org.fshot.FShot` (GuiCapture/FullScreenCapture/OpenConfig/OpenLauncher)
         // tới App (FR-SYS-015). `dispatchCommand` trong factory đã marshal sang UI thread, nên
         // handler ở đây chỉ cần chuyển tên method cho App.HandleDbusCommand.
         LinuxPlatformServicesFactory.setCommandHandler (fun cmd ->
             App.HandleDbusCommand(FShot.Platform.Linux.Dbus.FShotDbusProtocol.commandName cmd))
+#endif
 #endif
         FShotLog.initialize(App.Platform.Paths.LogDir)
 
