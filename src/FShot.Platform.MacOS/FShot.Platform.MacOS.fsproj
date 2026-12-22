@@ -17,6 +17,14 @@
     <Compile Include="Clipboard\MacClipboardService.fs" />
     <Compile Include="FileSystem\MacFileExplorerService.fs" />
     <Compile Include="Notifications\MacNotificationService.fs" />
+    <Compile Include="Screen\MacScreenEnumerator.fs" />
+    <Compile Include="Capture\MacColorSpaceConverter.fs" />
+    <Compile Include="Capture\MacCaptureService.fs" />
+    <Compile Include="Overlay\MacOverlayWindowPositioner.fs" />
+    <Compile Include="Overlay\MacOverlayCoordinator.fs" />
+    <Compile Include="Overlay\MacNotchLayoutHelper.fs" />
+    <Compile Include="Hotkeys\MacGlobalHotkeyService.fs" />
+    <Compile Include="UX\MacUxHelpers.fs" />
     <Compile Include="MacBootstrapStub.fs" />
     <Compile Include="MacPlatformServicesFactory.fs" />
   </ItemGroup>

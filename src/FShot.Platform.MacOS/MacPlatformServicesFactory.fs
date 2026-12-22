@@ -1,18 +1,25 @@
 namespace FShot.Platform.MacOS
 
+open FShot.Core.Domain
 open FShot.Platform.Abstractions.Clipboard
 open FShot.Platform.Abstractions.FileExplorer
+open FShot.Platform.Abstractions.Hotkeys
 open FShot.Platform.Abstractions.Lifecycle
 open FShot.Platform.Abstractions.Notifications
 open FShot.Platform.Abstractions.Paths
 open FShot.Platform.Abstractions.Platform
+open FShot.Platform.Abstractions.Screen
 open FShot.Platform.Abstractions.Startup
+open FShot.Platform.MacOS.Capture
 open FShot.Platform.MacOS.Clipboard
 open FShot.Platform.MacOS.Environment
 open FShot.Platform.MacOS.FileSystem
+open FShot.Platform.MacOS.Hotkeys
 open FShot.Platform.MacOS.Lifecycle
 open FShot.Platform.MacOS.Notifications
+open FShot.Platform.MacOS.Overlay
 open FShot.Platform.MacOS.Paths
+open FShot.Platform.MacOS.Screen
 open FShot.Platform.MacOS.Startup
 
 /// Factory tạo bộ dịch vụ nền tảng macOS.
@@ -26,13 +33,18 @@ module MacPlatformServicesFactory =
         let paths = MacPlatformPaths() :> IPlatformPaths
         let packageInfo = MacPackageInfo() :> IPackageInfo
         let fileExplorer = MacFileExplorerService() :> IFileExplorerService
+        let screens = MacScreenEnumerator()
         { stub with
             Capabilities = MacEnvironmentDetector.detectCapabilities ()
             Paths = paths
             PackageInfo = packageInfo
+            Screens = screens :> IScreenEnumerator
+            Capture = MacCaptureService(screens) :> ICaptureService
             Clipboard = MacClipboardService() :> IClipboardService
+            Hotkeys = new MacGlobalHotkeyService() :> IGlobalHotkeyService
             SingleInstance = new MacSingleInstanceService(paths.RuntimeDir) :> ISingleInstanceService
             Startup = MacStartupService(packageInfo) :> IStartupService
             FileExplorer = fileExplorer
             Notifications = MacNotificationService(packageInfo, notifications, fileExplorer) :> INotificationService
+            OverlayPositioner = MacOverlayWindowPositioner(screens) :> IOverlayWindowPositioner
         }

@@ -19,6 +19,14 @@
     <Compile Include="MacClipboardServiceTests.fs" />
     <Compile Include="MacFileExplorerServiceTests.fs" />
     <Compile Include="MacNotificationServiceTests.fs" />
+    <Compile Include="MacScreenEnumeratorTests.fs" />
+    <Compile Include="MacColorSpaceConverterTests.fs" />
+    <Compile Include="MacCaptureServiceTests.fs" />
+    <Compile Include="MacOverlayWindowPositionerTests.fs" />
+    <Compile Include="MacOverlayCoordinatorTests.fs" />
+    <Compile Include="MacNotchLayoutHelperTests.fs" />
+    <Compile Include="MacGlobalHotkeyServiceTests.fs" />
+    <Compile Include="MacUxHelpersTests.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 

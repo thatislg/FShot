@@ -16,7 +16,11 @@ COMMON_FLAGS=(
   -install_name "@rpath/libfshot_macos.dylib"
   -framework Foundation
   -framework AppKit
+  -framework Carbon
   -framework CoreGraphics
+  -framework CoreMedia
+  -framework CoreVideo
+  -framework ScreenCaptureKit
   -framework ServiceManagement
   -framework UserNotifications
 )
