@@ -13,6 +13,12 @@
     <Compile Include="MacEnvironmentDetectorTests.fs" />
     <Compile Include="MacTccPermissionHelperTests.fs" />
     <Compile Include="MacPlatformPathsTests.fs" />
+    <Compile Include="MacPackageInfoTests.fs" />
+    <Compile Include="MacSingleInstanceServiceTests.fs" />
+    <Compile Include="MacStartupServiceTests.fs" />
+    <Compile Include="MacClipboardServiceTests.fs" />
+    <Compile Include="MacFileExplorerServiceTests.fs" />
+    <Compile Include="MacNotificationServiceTests.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 

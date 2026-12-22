@@ -1,6 +1,6 @@
 # F-Shot macOS Progress — Sub-Phase 2: macOS Core Services
 
-- **Trạng thái:** IN PROGRESS (3 / 9 tasks)
+- **Trạng thái:** DONE (9 / 9 tasks — 100%)
 - **File tổng quan:** [03_00_MacOS_Progress_Overview.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_00_MacOS_Progress_Overview.md)
 - **Phạm vi tuyệt đối:** Chỉ tạo/sửa file trong `src/FShot.Platform.MacOS/` và `tests/FShot.Platform.MacOS.Tests/`.
 - **Mục tiêu nghiệm thu Sub-Phase 2:** Hoàn chỉnh toàn bộ 9 dịch vụ hệ thống nền của macOS và nối vào `MacPlatformServicesFactory`, có unit test riêng cho từng module.
@@ -45,10 +45,10 @@
 - **Thiết kế liên kết:**
   - [01_03_PathsIpcStartupAndSystemServices.md](file:///Users/lmo1720/Self-App/FShot/docs/2.Design/Phase3/01_Platform_MacOS_Core/01_03_PathsIpcStartupAndSystemServices.md) (mục 1.2)
 - **Checklist:**
-  - [ ] Phân loại `MacAppBundle` (khi chạy trong `*.app/Contents/MacOS/`) vs `Unpackaged`.
-  - [ ] Kiểm tra `IsSandboxed` qua `APP_SANDBOX_CONTAINER_ID`.
-  - [ ] Đọc `CFBundleShortVersionString` từ `Info.plist` (fallback sang version của entry assembly).
-  - [ ] Viết unit test cho các trường hợp `.app` giả lập và unpackaged.
+  - [x] Phân loại `MacAppBundle` (khi chạy trong `*.app/Contents/MacOS/`) vs `Unpackaged`.
+  - [x] Kiểm tra `IsSandboxed` qua `APP_SANDBOX_CONTAINER_ID`.
+  - [x] Đọc `CFBundleShortVersionString` từ `Info.plist` (fallback sang version của entry assembly).
+  - [x] Viết unit test cho các trường hợp `.app` giả lập và unpackaged.
 
 ---
 
@@ -57,10 +57,10 @@
   - [01_03_PathsIpcStartupAndSystemServices.md](file:///Users/lmo1720/Self-App/FShot/docs/2.Design/Phase3/01_Platform_MacOS_Core/01_03_PathsIpcStartupAndSystemServices.md) (mục 2)
   - [04_03_UnixSocketSingleInstance.md](file:///Users/lmo1720/Self-App/FShot/docs/2.Design/Phase2/04_Platform_Linux_Core/04_03_UnixSocketSingleInstance.md) *(kế thừa thiết kế)*
 - **Checklist:**
-  - [ ] Triển khai listener/client Unix socket với kiểm tra độ dài UTF-8 byte: nếu `<RuntimeDir>/fshot.sock` > 96 byte thì fallback sang `/tmp/fshot-<uid>.sock`.
-  - [ ] Đặt quyền `0700` (thư mục) / `0600` (file socket), tự phục hồi stale socket sau crash (`ConnectionRefused` → xóa & bind lại).
-  - [ ] Truyền JSON `IpcMessage` kèm `WorkingDirectory`; đăng ký dọn socket khi dispose / `SIGTERM` / `SIGINT`.
-  - [ ] Viết unit test: forward 2 instance, `--allow-multiple`, stale socket và `$TMPDIR` rất dài (> 100 byte).
+  - [x] Triển khai listener/client Unix socket với kiểm tra độ dài UTF-8 byte: nếu `<RuntimeDir>/fshot.sock` > 96 byte thì fallback sang `/tmp/fshot-<uid>.sock`.
+  - [x] Đặt quyền `0700` (thư mục) / `0600` (file socket), tự phục hồi stale socket sau crash (`ConnectionRefused` → xóa & bind lại).
+  - [x] Truyền JSON `IpcMessage` kèm `WorkingDirectory`; đăng ký dọn socket khi dispose / `SIGTERM` / `SIGINT`.
+  - [x] Viết unit test: forward 2 instance, `--allow-multiple`, stale socket và `$TMPDIR` rất dài (> 100 byte).
 
 ---
 
@@ -68,9 +68,9 @@
 - **Thiết kế liên kết:**
   - [01_03_PathsIpcStartupAndSystemServices.md](file:///Users/lmo1720/Self-App/FShot/docs/2.Design/Phase3/01_Platform_MacOS_Core/01_03_PathsIpcStartupAndSystemServices.md) (mục 3)
 - **Checklist:**
-  - [ ] Nhánh `MacAppBundle` + macOS 13+: gọi `SMAppService.mainApp` qua native shim; ánh xạ `requiresApproval` → `StartupError.DisabledByUserInSystemSettings`.
-  - [ ] Nhánh fallback (`Unpackaged` hoặc macOS < 13): tạo/xóa `~/Library/LaunchAgents/org.fshot.FShot.plist` (`RunAtLoad = true`, `LimitLoadToSessionType = Aqua`).
-  - [ ] Viết unit test kiểm tra sinh/xóa plist và escape đường dẫn có dấu cách.
+  - [x] Nhánh `MacAppBundle` + macOS 13+: gọi `SMAppService.mainApp` qua native shim; ánh xạ `requiresApproval` → `StartupError.DisabledByUserInSystemSettings`.
+  - [x] Nhánh fallback (`Unpackaged` hoặc macOS < 13): tạo/xóa `~/Library/LaunchAgents/org.fshot.FShot.plist` (`RunAtLoad = true`, `LimitLoadToSessionType = Aqua`).
+  - [x] Viết unit test kiểm tra sinh/xóa plist và escape đường dẫn có dấu cách.
 
 ---
 
@@ -78,9 +78,9 @@
 - **Thiết kế liên kết:**
   - [01_03_PathsIpcStartupAndSystemServices.md](file:///Users/lmo1720/Self-App/FShot/docs/2.Design/Phase3/01_Platform_MacOS_Core/01_03_PathsIpcStartupAndSystemServices.md) (mục 4)
 - **Checklist:**
-  - [ ] Bổ sung hàm ghi PNG (`public.png`) và UTF-8 text (`public.utf8-plain-text`) vào `libfshot_macos.dylib`.
-  - [ ] Triển khai `SetImagePngAsync` và `SetTextAsync` (gọi `clearContents()` trước khi ghi).
-  - [ ] Verify runtime: chạy CLI one-shot ghi ảnh/text rồi thoát, sau đó `Cmd+V` vào Notes/Preview xác nhận dữ liệu vẫn còn.
+  - [x] Bổ sung hàm ghi PNG (`public.png`) và UTF-8 text (`public.utf8-plain-text`) vào `libfshot_macos.dylib`.
+  - [x] Triển khai `SetImagePngAsync` và `SetTextAsync` (gọi `clearContents()` trước khi ghi).
+  - [x] Verify runtime: chạy CLI one-shot ghi ảnh/text rồi thoát, sau đó `Cmd+V` vào Notes/Preview xác nhận dữ liệu vẫn còn *(đã xác nhận UTF-8 qua `pbpaste` sau khi tiến trình test thoát; PNG cũng ghi thành công `Ok()`)*.
 
 ---
 
@@ -88,9 +88,9 @@
 - **Thiết kế liên kết:**
   - [01_03_PathsIpcStartupAndSystemServices.md](file:///Users/lmo1720/Self-App/FShot/docs/2.Design/Phase3/01_Platform_MacOS_Core/01_03_PathsIpcStartupAndSystemServices.md) (mục 5)
 - **Checklist:**
-  - [ ] Dùng `/usr/bin/open` với `ArgumentList` (không ghép chuỗi shell) cho `OpenFolder`, `RevealFile` (`-R`), `OpenUrl`.
-  - [ ] Kiểm duyệt scheme hợp lệ cho `OpenUrl` (`http`, `https`, `x-apple.systempreferences`).
-  - [ ] Viết unit test kiểm tra validate URL scheme và xử lý đường dẫn không tồn tại trả `false` (không ném exception).
+  - [x] Dùng `/usr/bin/open` với `ArgumentList` (không ghép chuỗi shell) cho `OpenFolder`, `RevealFile` (`-R`), `OpenUrl`.
+  - [x] Kiểm duyệt scheme hợp lệ cho `OpenUrl` (`http`, `https`, `x-apple.systempreferences`).
+  - [x] Viết unit test kiểm tra validate URL scheme và xử lý đường dẫn không tồn tại trả `false` (không ném exception).
 
 ---
 
@@ -98,7 +98,7 @@
 - **Thiết kế liên kết:**
   - [01_03_PathsIpcStartupAndSystemServices.md](file:///Users/lmo1720/Self-App/FShot/docs/2.Design/Phase3/01_Platform_MacOS_Core/01_03_PathsIpcStartupAndSystemServices.md) (mục 6)
 - **Checklist:**
-  - [ ] Chỉ khởi tạo `UNUserNotificationCenter` khi `PackagingKind = MacAppBundle` (tránh Objective-C exception trên raw executable).
-  - [ ] Gắn `SavedFilePath` vào `userInfo` để click notification gọi `MacFileExplorerService.RevealFile`.
-  - [ ] Khi không phải `.app` bundle hoặc thiếu quyền notification → tự động gọi `AvaloniaNotificationService` fallback.
-  - [ ] Verify runtime trên bản dev unpackaged thấy fallback UI hoạt động sạch sẽ, không crash.
+  - [x] Chỉ khởi tạo `UNUserNotificationCenter` khi `PackagingKind = MacAppBundle` (tránh Objective-C exception trên raw executable).
+  - [x] Gắn `SavedFilePath` vào `userInfo` để click notification gọi `MacFileExplorerService.RevealFile`.
+  - [x] Khi không phải `.app` bundle hoặc thiếu quyền notification → tự động gọi `AvaloniaNotificationService` fallback.
+  - [x] Verify runtime trên bản dev unpackaged thấy fallback UI hoạt động sạch sẽ, không crash.

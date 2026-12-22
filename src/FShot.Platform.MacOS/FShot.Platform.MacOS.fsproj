@@ -10,7 +10,13 @@
     <Compile Include="MacNative.fs" />
     <Compile Include="Environment\MacEnvironmentDetector.fs" />
     <Compile Include="Environment\MacTccPermissionHelper.fs" />
+    <Compile Include="Environment\MacPackageInfo.fs" />
     <Compile Include="Paths\MacPlatformPaths.fs" />
+    <Compile Include="Lifecycle\MacSingleInstanceService.fs" />
+    <Compile Include="Startup\MacStartupService.fs" />
+    <Compile Include="Clipboard\MacClipboardService.fs" />
+    <Compile Include="FileSystem\MacFileExplorerService.fs" />
+    <Compile Include="Notifications\MacNotificationService.fs" />
     <Compile Include="MacBootstrapStub.fs" />
     <Compile Include="MacPlatformServicesFactory.fs" />
   </ItemGroup>

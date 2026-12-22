@@ -15,7 +15,10 @@ COMMON_FLAGS=(
   -mmacosx-version-min="$MIN_MACOS"
   -install_name "@rpath/libfshot_macos.dylib"
   -framework Foundation
+  -framework AppKit
   -framework CoreGraphics
+  -framework ServiceManagement
+  -framework UserNotifications
 )
 
 build_arch() {
