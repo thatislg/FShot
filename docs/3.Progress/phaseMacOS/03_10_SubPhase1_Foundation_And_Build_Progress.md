@@ -1,6 +1,6 @@
 # F-Shot macOS Progress — Sub-Phase 1: Foundation, Build & Native Shim PoC
 
-- **Trạng thái:** IN PROGRESS (3 / 5 tasks DONE — `PM1.01`, `PM1.02`, `PM1.03` đã nghiệm thu xanh trên macOS `arm64`)
+- **Trạng thái:** **DONE (5 / 5 tasks — 100%)**
 - **File tổng quan:** [03_00_MacOS_Progress_Overview.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_00_MacOS_Progress_Overview.md)
 - **Mục tiêu nghiệm thu Sub-Phase 1:** `FShot.Platform.MacOS` biên dịch độc lập, `FShot.UI` mở được cửa sổ trên macOS bằng nhánh `MACOS` tối thiểu, test project chạy xanh, và native shim `libfshot_macos.dylib` nạp thử thành công từ .NET 8 — **0 dòng sửa đổi** trong `Win32`/`Linux`/`Core`/`Abstractions`/`Common`.
 
@@ -52,10 +52,10 @@
   - [04_02_ExecutionPlanAndTesting.md](file:///Users/lmo1720/Self-App/FShot/docs/2.Design/Phase3/04_MacOS_Packaging_And_CI/04_02_ExecutionPlanAndTesting.md)
 - **Phạm vi file:** Tạo mới trong `tests/FShot.Platform.MacOS.Tests/` và thêm vào `FShot.MacOS.slnf`.
 - **Checklist:**
-  - [ ] Tạo `tests/FShot.Platform.MacOS.Tests/FShot.Platform.MacOS.Tests.fsproj` (`net8.0`, xUnit, tham chiếu `FShot.Platform.MacOS`).
-  - [ ] Thêm `AssemblyInfo.fs` với `DisableTestParallelization = true` (theo bài học test biến môi trường từ Linux `PL3.05`).
-  - [ ] Viết 1–2 smoke test kiểm tra `MacPlatformServicesFactory.create()` trả `OsKind.MacOS` và `DisplayServerKind.Quartz`.
-- **Nghiệm thu:** `dotnet test FShot.MacOS.slnf` chạy xanh toàn bộ test (`Core`, `Skia`, `UI`, `MacOS`).
+  - [x] Tạo `tests/FShot.Platform.MacOS.Tests/FShot.Platform.MacOS.Tests.fsproj` (`net8.0`, xUnit, tham chiếu `FShot.Platform.MacOS`). (Đã đăng ký vào cả `FShot.sln` và `FShot.MacOS.slnf`.)
+  - [x] Thêm `AssemblyInfo.fs` với `DisableTestParallelization = true` (theo bài học test biến môi trường từ Linux `PL3.05`).
+  - [x] Viết 2 smoke test kiểm tra `MacPlatformServicesFactory.create()` trả `OsKind.MacOS`, `DisplayServerKind.Quartz` và các dịch vụ/đường dẫn `Library` hợp lệ.
+- **Nghiệm thu:** **PASS** — `/Users/lmo1720/.dotnet/dotnet test FShot.MacOS.slnf` xanh **450 / 450 test** (`Core` 263, `Skia` 22, `UI` 163, `MacOS` 2). Xem [03_99_Resume_State_PM1.04.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_99_Resume_State_PM1.04.md).
 
 ---
 
@@ -65,7 +65,7 @@
   - [001_MacOS_Platform_Investigation.md](file:///Users/lmo1720/Self-App/FShot/docs/1.Investigation/Phase3/001_MacOS_Platform_Investigation.md) (PoC #2)
 - **Phạm vi file:** Tạo mới trong `src/FShot.Platform.MacOS/native/` và file P/Invoke `MacNative.fs`.
 - **Checklist:**
-  - [ ] Tạo header/source Objective-C tối giản (`fshot_macos_shim.h` / `.m`) expose hàm C kiểm tra version (`fshot_macos_shim_version()`).
-  - [ ] Viết script build compile `libfshot_macos.dylib` cho `arm64` / `x86_64` (dùng `clang` sẵn có của Xcode Command Line Tools).
-  - [ ] Khai báo `MacNative.fs` P/Invoke và gọi thử trong unit test / smoke test.
-- **Nghiệm thu:** `FShot.Platform.MacOS.Tests` gọi được hàm C trong `libfshot_macos.dylib` và trả đúng version.
+  - [x] Tạo header/source Objective-C tối giản (`fshot_macos_shim.h` / `.m`) expose hàm C kiểm tra version (`fshot_macos_shim_version()` và `fshot_macos_shim_version_string()`).
+  - [x] Viết script [build-shim.sh](file:///Users/lmo1720/Self-App/FShot/src/FShot.Platform.MacOS/native/build-shim.sh) compile `libfshot_macos.dylib` cho `host` / `arm64` / `x86_64` / `universal` (bằng Apple `clang` 21.0.0).
+  - [x] Khai báo [MacNative.fs](file:///Users/lmo1720/Self-App/FShot/src/FShot.Platform.MacOS/MacNative.fs) P/Invoke và gọi thử trong [MacPlatformBootstrapTests.fs](file:///Users/lmo1720/Self-App/FShot/tests/FShot.Platform.MacOS.Tests/MacPlatformBootstrapTests.fs).
+- **Nghiệm thu:** **PASS** — `FShot.Platform.MacOS.Tests` pass **3 / 3 test** (224 ms), gọi trực tiếp `libfshot_macos.dylib` qua P/Invoke trả `1` và `"1.0.0"`. Xem [03_99_Resume_State_PM1.05.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_99_Resume_State_PM1.05.md).

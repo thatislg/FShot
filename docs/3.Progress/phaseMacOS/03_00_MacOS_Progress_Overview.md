@@ -1,8 +1,8 @@
 # F-Shot macOS — Master Progress Tracking
 
 - **Cập nhật gần nhất:** 2026-12-22
-- **Tiến độ tổng quan:** `[ 3 / 29 ] Tasks thực thi hoàn thành (10%)` — *(`PM1.01`, `PM1.02`, `PM1.03` đã nghiệm thu xanh trên macOS `arm64` với `.NET SDK 8.0.425`)*
-- **Mục tiêu hiện tại:** Bắt đầu **`PM1.04`** — khởi tạo project kiểm thử `tests/FShot.Platform.MacOS.Tests` và chạy xanh test nền.
+- **Tiến độ tổng quan:** `[ 5 / 29 ] Tasks thực thi hoàn thành (17%)` — *(**Sub-Phase 1 hoàn thành 5 / 5 (100%)** trên macOS `arm64` với `.NET SDK 8.0.425`)*
+- **Mục tiêu hiện tại:** Bắt đầu **Sub-Phase 2 (`PM2.01`)** — triển khai `MacEnvironmentDetector` và `PlatformCapabilities`.
 - **Nguyên tắc session:** Mỗi task `PMx.yy` được chia nhỏ để **hoàn thành gọn trong 1 session** (có rõ tài liệu thiết kế liên kết, phạm vi file được phép sửa, tiêu chí nghiệm thu và bước bàn giao session tiếp theo).
 
 > **Cam kết Zero-Regression bắt buộc ở mọi task:**  
@@ -15,7 +15,7 @@
 | Sub-Phase | Mục tiêu trọng tâm | Trạng thái | Hoàn thành | File Checklist Chi tiết |
 | :--- | :--- | :---: | :---: | :--- |
 | **Chuẩn bị: Investigation & Design** | Nghiên cứu kỹ thuật, ràng buộc kế thừa, 4 cụm thiết kế (10 file) | **DONE** | **10 / 10 (100%)** | [2.Design/Phase3](file:///Users/lmo1720/Self-App/FShot/docs/2.Design/Phase3) |
-| **Sub-Phase 1: Foundation, Build & Native Shim PoC** | Khung `FShot.Platform.MacOS`, `FShot.MacOS.slnf`, điểm nối tối thiểu `FShot.UI`, khung `libfshot_macos.dylib`, test project | **IN PROGRESS** | 3 / 5 | [03_10_SubPhase1_Foundation_And_Build_Progress.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_10_SubPhase1_Foundation_And_Build_Progress.md) |
+| **Sub-Phase 1: Foundation, Build & Native Shim PoC** | Khung `FShot.Platform.MacOS`, `FShot.MacOS.slnf`, điểm nối tối thiểu `FShot.UI`, khung `libfshot_macos.dylib`, test project | **DONE** | **5 / 5 (100%)** | [03_10_SubPhase1_Foundation_And_Build_Progress.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_10_SubPhase1_Foundation_And_Build_Progress.md) |
 | **Sub-Phase 2: macOS Core Services** | Env Detector, TCC, Paths, PackageInfo, Unix Socket IPC, Startup, Clipboard, Finder, Notifications | **NOT STARTED** | 0 / 9 | [03_20_SubPhase2_MacOS_Core_Services_Progress.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_20_SubPhase2_MacOS_Core_Services_Progress.md) |
 | **Sub-Phase 3: Capture, Overlay, Hotkeys & UX** | Screen/DPI, `ScreenCaptureKit`, `Display P3 → sRGB`, Fallback, Overlay Spaces/Notch, Carbon Hotkeys, Tray/Font UX | **NOT STARTED** | 0 / 9 | [03_30_SubPhase3_Capture_Overlay_Hotkeys_Progress.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_30_SubPhase3_Capture_Overlay_Hotkeys_Progress.md) |
 | **Sub-Phase 4: Packaging, Signing, CI & QA** | `Info.plist`/`.icns`/entitlements, `.app`, `.dmg`, signing & notarization, GitHub Actions `macos-latest`, QA | **NOT STARTED** | 0 / 6 | [03_40_SubPhase4_Packaging_Signing_CI_Progress.md](file:///Users/lmo1720/Self-App/FShot/docs/3.Progress/phaseMacOS/03_40_SubPhase4_Packaging_Signing_CI_Progress.md) |
@@ -48,8 +48,8 @@
 - [x] **PM1.01** Khởi tạo project khung `FShot.Platform.MacOS` (`net8.0`) và `MacBootstrapStub`.
 - [x] **PM1.02** Tạo `FShot.MacOS.slnf` và cập nhật nhánh điều kiện `IsOSPlatform('OSX')` trong `FShot.UI.fsproj`.
 - [x] **PM1.03** Nối Composition Root tối thiểu `#elif MACOS` trong `Program.fs` và xác nhận `FShot.UI` mở được trên macOS.
-- [ ] **PM1.04** Khởi tạo project test `tests/FShot.Platform.MacOS.Tests` (tắt parallel nếu đụng env var) và chạy xanh test nền.
-- [ ] **PM1.05** Dựng khung native shim mỏng `libfshot_macos.dylib` (C ABI + script compile `arm64`/`x86_64`) và PoC nạp từ .NET 8.
+- [x] **PM1.04** Khởi tạo project test `tests/FShot.Platform.MacOS.Tests` (tắt parallel nếu đụng env var) và chạy xanh test nền.
+- [x] **PM1.05** Dựng khung native shim mỏng `libfshot_macos.dylib` (C ABI + script compile `arm64`/`x86_64`) và PoC nạp từ .NET 8.
 
 ### Sub-Phase 2: macOS Core Services (`03_20`)
 - [ ] **PM2.01** Triển khai `MacEnvironmentDetector` (phiên bản macOS, arch, `.app`/sandbox, `HasSeparateSpaces`) và `PlatformCapabilities`.

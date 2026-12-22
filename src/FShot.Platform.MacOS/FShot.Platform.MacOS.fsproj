@@ -7,8 +7,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="MacNative.fs" />
     <Compile Include="MacBootstrapStub.fs" />
     <Compile Include="MacPlatformServicesFactory.fs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('native\libfshot_macos.dylib')">
+    <None Include="native\libfshot_macos.dylib" Link="libfshot_macos.dylib" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

@@ -10,6 +10,7 @@
       "src\\FShot.UI\\FShot.UI.fsproj",
       "tests\\FShot.Core.Tests\\FShot.Core.Tests.fsproj",
       "tests\\FShot.Rendering.Skia.Tests\\FShot.Rendering.Skia.Tests.fsproj",
+      "tests\\FShot.Platform.MacOS.Tests\\FShot.Platform.MacOS.Tests.fsproj",
       "tests\\FShot.UI.Tests\\FShot.UI.Tests.fsproj"
     ]
   }
