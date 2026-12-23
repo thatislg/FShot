@@ -89,7 +89,7 @@ module MacBootstrapStub =
         interface IPackageInfo with
             member _.PackagingKind = PackagingKind.Unpackaged
             member _.IsSandboxed = false
-            member _.DisplayVersion = "1.0.3"
+            member _.DisplayVersion = "1.1.0"
 
     /// Factory tạo bộ dịch vụ nền tảng bootstrap (stub) cho macOS.
     let create (notifications: INotificationService) : PlatformServices =

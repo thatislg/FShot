@@ -97,20 +97,33 @@ type CaptureResult =
     member this.TotalBytes = this.Stride * this.Height
 
     /// Chuyển vùng chọn logical sang physical để crop từ bitmap.
-    /// Công thức: round((virtualX - VirtualBounds.X) * s),
-    /// round((virtualY - VirtualBounds.Y) * s),
-    /// round((virtualRight - VirtualBounds.X) * s) - left,
-    /// round((virtualBottom - VirtualBounds.Y) * s) - top.
+    /// Tự suy tỷ lệ thực tế theo từng trục (sx, sy) từ kích thước bitmap / VirtualBounds
+    /// để chịu được mọi độ phân giải không chuẩn / bất đối xứng; fallback ScaleFactor nếu kích thước bằng 0.
+    /// Công thức: round((virtualX - VirtualBounds.X) * sx),
+    /// round((virtualY - VirtualBounds.Y) * sy),
+    /// round((virtualRight - VirtualBounds.X) * sx) - left,
+    /// round((virtualBottom - VirtualBounds.Y) * sy) - top.
     /// VirtualBounds là gốc của bitmap; selection luôn nằm trong VirtualBounds.
     /// Xem 02_04_CaptureResult.md, mục 4.
     member this.LogicalSelectionToPhysical(selection: Rect) : Rect =
-        let s = this.ScaleFactor.Value
+        let sx =
+            if this.Width > 0 && this.VirtualBounds.Width > 0.0 then
+                float this.Width / this.VirtualBounds.Width
+            else
+                this.ScaleFactor.Value
+
+        let sy =
+            if this.Height > 0 && this.VirtualBounds.Height > 0.0 then
+                float this.Height / this.VirtualBounds.Height
+            else
+                this.ScaleFactor.Value
+
         let originX = this.VirtualBounds.X
         let originY = this.VirtualBounds.Y
-        let left = Math.Round((selection.Left - originX) * s)
-        let top = Math.Round((selection.Top - originY) * s)
-        let right = Math.Round((selection.Right - originX) * s)
-        let bottom = Math.Round((selection.Bottom - originY) * s)
+        let left = Math.Round((selection.Left - originX) * sx)
+        let top = Math.Round((selection.Top - originY) * sy)
+        let right = Math.Round((selection.Right - originX) * sx)
+        let bottom = Math.Round((selection.Bottom - originY) * sy)
         {
           X = left
           Y = top
@@ -141,3 +154,7 @@ type ICaptureService =
 
     /// Chụp toàn bộ Virtual Screen để dùng cho overlay.
     abstract CaptureVirtualScreenAsync: unit -> Async<Result<CaptureResult, CaptureError>>
+
+    /// Chụp đồng thời tất cả các màn hình đang hoạt động, trả về từng CaptureResult
+    /// ở đúng độ phân giải vật lý và ScaleFactor riêng của từng màn hình.
+    abstract CaptureAllScreensAsync: unit -> Async<Result<CaptureResult list, CaptureError>>

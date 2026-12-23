@@ -126,6 +126,7 @@ type MacScreenEnumerator() =
               Name = name
               IsPrimary = raw.IsPrimary
               VirtualBounds = bounds
+              PhysicalBounds = ScreenInfo.ComputePhysicalBounds bounds scale
               ScaleFactor = scale
             }
 

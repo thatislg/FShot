@@ -94,21 +94,13 @@ module Toolbar =
             + 2.0 * toolbarPadding
         Avalonia.Size(width, height)
 
-    let physicalRect (scale: float) (rect: FShot.Core.Geometry.Rect) = {
-        X = rect.X * scale
-        Y = rect.Y * scale
-        Width = rect.Width * scale
-        Height = rect.Height * scale
-    }
-
     let choosePlacement
         (selection: FShot.Core.Geometry.Rect)
-        (scale: float)
         (canvasWidth: float)
         (canvasHeight: float)
         : ToolbarPlacement =
 
-        let p = physicalRect scale selection
+        let p = selection
         let hSize = sizeHorizontal()
         let vSize = sizeVertical()
 
@@ -132,14 +124,13 @@ module Toolbar =
             else LeftVertical
 
     let bounds
-        (scale: float)
         (selection: FShot.Core.Geometry.Rect)
         (canvasWidth: float)
         (canvasHeight: float)
         : Avalonia.Rect =
 
-        let placement = choosePlacement selection scale canvasWidth canvasHeight
-        let p = physicalRect scale selection
+        let placement = choosePlacement selection canvasWidth canvasHeight
+        let p = selection
         let hSize = sizeHorizontal()
         let vSize = sizeVertical()
 
@@ -588,15 +579,84 @@ module Toolbar =
             drawItem (toolCount + i) (ToolbarIcons.actionPathFor action) false enabled (string action)
         )
 
+/// Hàm chuyển đổi tọa độ thuần (tự hiệu chuẩn 3 tầng) dùng chung cho `CaptureCanvas` và regression test.
+/// Xem docs/MultiMonitor_ScreenPicker_And_PerScreen_DPI_Design.md, mục 4.3.
+module CaptureCanvasCoords =
+
+    let toVirtualPoint
+        (virtualBounds: FShot.Core.Geometry.Rect)
+        (viewWidth: float)
+        (viewHeight: float)
+        (controlPoint: Avalonia.Point)
+        : FShot.Core.Geometry.Point =
+        let scaleX = if viewWidth > 0.0 && virtualBounds.Width > 0.0 then virtualBounds.Width / viewWidth else 1.0
+        let scaleY = if viewHeight > 0.0 && virtualBounds.Height > 0.0 then virtualBounds.Height / viewHeight else 1.0
+        {
+            X = virtualBounds.X + float controlPoint.X * scaleX
+            Y = virtualBounds.Y + float controlPoint.Y * scaleY
+        }
+
+    let toControlPoint
+        (virtualBounds: FShot.Core.Geometry.Rect)
+        (viewWidth: float)
+        (viewHeight: float)
+        (virtualPoint: FShot.Core.Geometry.Point)
+        : FShot.Core.Geometry.Point =
+        let scaleX = if viewWidth > 0.0 && virtualBounds.Width > 0.0 then viewWidth / virtualBounds.Width else 1.0
+        let scaleY = if viewHeight > 0.0 && virtualBounds.Height > 0.0 then viewHeight / virtualBounds.Height else 1.0
+        {
+            X = (virtualPoint.X - virtualBounds.X) * scaleX
+            Y = (virtualPoint.Y - virtualBounds.Y) * scaleY
+        }
+
+    let toControlRect
+        (virtualBounds: FShot.Core.Geometry.Rect)
+        (viewWidth: float)
+        (viewHeight: float)
+        (virtualRect: FShot.Core.Geometry.Rect)
+        : FShot.Core.Geometry.Rect =
+        let scaleX = if viewWidth > 0.0 && virtualBounds.Width > 0.0 then viewWidth / virtualBounds.Width else 1.0
+        let scaleY = if viewHeight > 0.0 && virtualBounds.Height > 0.0 then viewHeight / virtualBounds.Height else 1.0
+        {
+            X = (virtualRect.X - virtualBounds.X) * scaleX
+            Y = (virtualRect.Y - virtualBounds.Y) * scaleY
+            Width = virtualRect.Width * scaleX
+            Height = virtualRect.Height * scaleY
+        }
+
+    /// Tính `PixelPoint` của `PinWindow` từ gốc màn hình và tọa độ control-local DIP.
+    /// macOS: `VirtualBounds.TopLeft + localDip` (scale = 1.0).
+    let pinPosition
+        (virtualBounds: FShot.Core.Geometry.Rect)
+        (scaleFactor: float)
+        (isMacOS: bool)
+        (localTopLeft: FShot.Core.Geometry.Point)
+        : Avalonia.PixelPoint =
+        if isMacOS then
+            Avalonia.PixelPoint(
+                int (Math.Round (virtualBounds.X + localTopLeft.X)),
+                int (Math.Round (virtualBounds.Y + localTopLeft.Y))
+            )
+        else
+            Avalonia.PixelPoint(
+                int (Math.Round (virtualBounds.X * scaleFactor + localTopLeft.X * scaleFactor)),
+                int (Math.Round (virtualBounds.Y * scaleFactor + localTopLeft.Y * scaleFactor))
+            )
+
 /// Helper vẽ preview Pencil trong UI layer.
 module PencilPreview =
 
-    /// Chuyển điểm domain sang Avalonia Point tại tọa độ vật lý.
-    let private toAvPoint (scale: float) (p: FShot.Core.Geometry.Point) =
-        Avalonia.Point(p.X * scale, p.Y * scale)
+    /// Chuyển điểm domain sang Avalonia Point tại tọa độ control-local DIP.
+    let private toAvPoint (toControl: FShot.Core.Geometry.Point -> FShot.Core.Geometry.Point) (p: FShot.Core.Geometry.Point) =
+        let c = toControl p
+        Avalonia.Point(c.X, c.Y)
 
     /// Tạo StreamGeometry cho nét Pencil đã làm mịn bằng đường cong bậc hai.
-    let buildGeometry (scale: float) (strokeWidth: float) (points: FShot.Core.Geometry.Point list) : Geometry option =
+    let buildGeometry
+        (toControl: FShot.Core.Geometry.Point -> FShot.Core.Geometry.Point)
+        (strokeWidth: float)
+        (points: FShot.Core.Geometry.Point list)
+        : Geometry option =
         let minDistance = max (strokeWidth * 0.25) 0.5
         let simplified = PathSmoothing.simplifyPoints minDistance points
         let segments = PathSmoothing.toQuadraticSegments simplified
@@ -607,11 +667,11 @@ module PencilPreview =
             let geometry = new StreamGeometry()
             use context = geometry.Open()
             let (start, ctrl, target) = List.head segments
-            context.BeginFigure(toAvPoint scale start, false)
-            context.QuadraticBezierTo(toAvPoint scale ctrl, toAvPoint scale target) |> ignore
+            context.BeginFigure(toAvPoint toControl start, false)
+            context.QuadraticBezierTo(toAvPoint toControl ctrl, toAvPoint toControl target) |> ignore
 
             for (_, c, e) in List.tail segments do
-                context.QuadraticBezierTo(toAvPoint scale c, toAvPoint scale e) |> ignore
+                context.QuadraticBezierTo(toAvPoint toControl c, toAvPoint toControl e) |> ignore
 
             context.EndFigure(false)
             Some (geometry :> Geometry)
@@ -747,8 +807,9 @@ type CaptureCanvas() as this =
             |> Option.map (fun s -> { s with Selection = Selection.Empty })
         this.InvalidateVisual()
 
-    /// Chuyển tọa độ pointer sang Virtual Screen space.
-    /// Công thức: virtualX = controlX + captureBounds.X, virtualY = controlY + captureBounds.Y.
+    /// Chuyển tọa độ pointer sang Virtual Screen space theo mô hình tự hiệu chuẩn 3 tầng:
+    ///   x_virt = X0 + x_ctrl * (W_virt / W_view)
+    ///   y_virt = Y0 + y_ctrl * (H_virt / H_view)
     /// Dùng capture bounds thay vì window position vì Avalonia Window.Position có thể chưa cập nhật
     /// sau khi di chuyển window bằng Win32 SetWindowPos.
     member private this.ToVirtualPoint(e: PointerEventArgs) =
@@ -758,30 +819,28 @@ type CaptureCanvas() as this =
             | Some result -> result.VirtualBounds
             | None -> { X = 0.0; Y = 0.0; Width = 0.0; Height = 0.0 }
 
-        let point =
-            {
-                X = float pos.X + offset.X
-                Y = float pos.Y + offset.Y
-            }
-        FShotLog.write (sprintf "[CaptureCanvas] ToVirtualPoint: control=(%.1f,%.1f) captureOffset=(%.1f,%.1f) virtual=(%.1f,%.1f)" pos.X pos.Y offset.X offset.Y point.X point.Y)
+        let point = CaptureCanvasCoords.toVirtualPoint offset this.Bounds.Width this.Bounds.Height pos
+        FShotLog.write (sprintf "[CaptureCanvas] ToVirtualPoint: control=(%.1f,%.1f) captureOffset=(%.1f,%.1f) view=(%.1f,%.1f) virtual=(%.1f,%.1f)" pos.X pos.Y offset.X offset.Y this.Bounds.Width this.Bounds.Height point.X point.Y)
         point
 
-    /// Chuyển tọa độ Virtual Screen sang tọa độ control-local (0..Width, 0..Height).
+    /// Chuyển tọa độ Virtual Screen sang tọa độ control-local DIP (0..viewW, 0..viewH):
+    ///   x_ctrl = (x_virt - X0) * (W_view / W_virt)
+    ///   y_ctrl = (y_virt - Y0) * (H_view / H_virt)
     /// Dùng cho vẽ UI (selection, toolbar, dimming) trong per-screen overlay.
     member private this.ToControlPoint(virtualPoint: Point) =
         let offset =
             match captureResult with
             | Some result -> result.VirtualBounds
             | None -> { X = 0.0; Y = 0.0; Width = 0.0; Height = 0.0 }
-        { X = virtualPoint.X - offset.X; Y = virtualPoint.Y - offset.Y }
+        CaptureCanvasCoords.toControlPoint offset this.Bounds.Width this.Bounds.Height virtualPoint
 
-    /// Chuyển Rect từ Virtual Screen sang control-local (0..Width, 0..Height).
+    /// Chuyển Rect từ Virtual Screen sang control-local DIP (0..viewW, 0..viewH).
     member private this.ToControlRect(virtualRect: Rect) =
         let offset =
             match captureResult with
             | Some result -> result.VirtualBounds
             | None -> { X = 0.0; Y = 0.0; Width = 0.0; Height = 0.0 }
-        { X = virtualRect.X - offset.X; Y = virtualRect.Y - offset.Y; Width = virtualRect.Width; Height = virtualRect.Height }
+        CaptureCanvasCoords.toControlRect offset this.Bounds.Width this.Bounds.Height virtualRect
 
     /// Chuyển KeyEventArgs sang chuỗi key dùng trong OverlayEvent.
     /// Format: "Ctrl+Shift+KeyName".
@@ -1061,11 +1120,17 @@ type CaptureCanvas() as this =
                 let exportBitmap = SceneComposer.renderExport result selection (committedAnnotations state)
 
                 // Kích thước hiển thị (logical DIP) khớp vùng chọn trên màn hình.
-                let scaleFactor = result.ScaleFactor.Value
-                let logicalW = max 1.0 (float exportBitmap.Width / scaleFactor)
-                let logicalH = max 1.0 (float exportBitmap.Height / scaleFactor)
+                let localBounds = this.ToControlRect bounds
+                let logicalW = max 1.0 localBounds.Width
+                let logicalH = max 1.0 localBounds.Height
 
-                let position = PixelPoint(int (Math.Round bounds.X), int (Math.Round bounds.Y))
+                // macOS: VirtualBounds.TopLeft + localDip.
+                let position =
+                    CaptureCanvasCoords.pinPosition
+                        result.VirtualBounds
+                        result.ScaleFactor.Value
+                        (OperatingSystem.IsMacOS())
+                        { X = localBounds.X; Y = localBounds.Y }
 
                 Dispatcher.UIThread.Post(fun () ->
                     try
@@ -1100,12 +1165,8 @@ type CaptureCanvas() as this =
     /// Vị trí tâm vùng chọn hiện tại (dùng cho chỉ báo kích thước nổi).
     member private this.SelectionCenterPoint() : Avalonia.Point =
         let sel = this.Selection
-        let scale =
-            match captureResult with
-            | Some r -> r.ScaleFactor.Value
-            | None -> 1.0
         let local = this.ToControlPoint sel.Bounds.Center
-        Avalonia.Point(local.X * scale, local.Y * scale)
+        Avalonia.Point(local.X, local.Y)
 
     /// Hiển thị chỉ báo kích thước nổi tạm thời, tự mờ sau 1.2 giây (FR-TB-07).
     member private this.ShowSizeIndicator(text: string, position: Avalonia.Point) =
@@ -1307,10 +1368,6 @@ type CaptureCanvas() as this =
 
         let avPoint = e.GetPosition(this)
         let point = this.ToVirtualPoint(e)
-        let scale =
-            match captureResult with
-            | Some result -> result.ScaleFactor.Value
-            | None -> 1.0
 
         // Double-click copy (FR-OUT-06, FR-CFG-014): khi bật CopyOnDoubleClick và nhấp đúp chuột trái
         // bên trong vùng chọn, kích hoạt CopyToClipboard ngay.
@@ -1333,7 +1390,7 @@ type CaptureCanvas() as this =
                 |> Option.bind (fun rm -> rm.Selection)
                 |> Option.map (fun sel ->
                     let localBounds = this.ToControlRect sel.Bounds
-                    Toolbar.bounds scale localBounds this.Bounds.Width this.Bounds.Height)
+                    Toolbar.bounds localBounds this.Bounds.Width this.Bounds.Height)
 
             match toolbarBounds with
             | Some tb when tb.Contains avPoint ->
@@ -1513,15 +1570,11 @@ type CaptureCanvas() as this =
         | Some i, Some s ->
             match s.Selection.State, Toolbar.itemAt i with
             | SelectionState.Selected, Some item ->
-                let scale =
-                    match captureResult with
-                    | Some result -> result.ScaleFactor.Value
-                    | None -> 1.0
                 let localBounds = this.ToControlRect s.Selection.Bounds
                 let canvasW = this.Bounds.Width
                 let canvasH = this.Bounds.Height
-                let placement = Toolbar.choosePlacement localBounds scale canvasW canvasH
-                let tb = Toolbar.bounds scale localBounds canvasW canvasH
+                let placement = Toolbar.choosePlacement localBounds canvasW canvasH
+                let tb = Toolbar.bounds localBounds canvasW canvasH
                 let button = Toolbar.itemRect tb i
 
                 let palette = this.ToolbarPalette()
@@ -1631,12 +1684,8 @@ type CaptureCanvas() as this =
             | SelectionState.Selected
             | SelectionState.Moving
             | SelectionState.Resizing _ ->
-                let scale =
-                    match captureResult with
-                    | Some result -> result.ScaleFactor.Value
-                    | None -> 1.0
                 let localBounds = this.ToControlRect s.Selection.Bounds
-                let tb = Toolbar.bounds scale localBounds this.Bounds.Width this.Bounds.Height
+                let tb = Toolbar.bounds localBounds this.Bounds.Width this.Bounds.Height
                 if not (tb.Contains avPoint) then
                     NotOnToolbar
                 else
@@ -1923,15 +1972,14 @@ type CaptureCanvas() as this =
         match selectionOption with
         | Some selection when selection.State <> SelectionState.Idle ->
             match captureResult with
-            | Some result ->
-                let scale = result.ScaleFactor.Value
+            | Some _ ->
                 let localBounds = this.ToControlRect selection.Bounds
                 let selectionRect =
                     Rect(
-                        localBounds.X * scale,
-                        localBounds.Y * scale,
-                        localBounds.Width * scale,
-                        localBounds.Height * scale
+                        localBounds.X,
+                        localBounds.Y,
+                        localBounds.Width,
+                        localBounds.Height
                     )
 
                 // Vẽ 4 strips đen mờ xung quanh vùng chọn.
@@ -1952,13 +2000,8 @@ type CaptureCanvas() as this =
             match renderModel.Selection with
             | None -> ()
             | Some selection ->
-                let scale =
-                    match captureResult with
-                    | Some result -> result.ScaleFactor.Value
-                    | None -> 1.0
-
                 let localBounds = this.ToControlRect selection.Bounds
-                let tb = Toolbar.bounds scale localBounds this.Bounds.Width this.Bounds.Height
+                let tb = Toolbar.bounds localBounds this.Bounds.Width this.Bounds.Height
                 Toolbar.draw
                     context
                     tb
@@ -1975,14 +2018,13 @@ type CaptureCanvas() as this =
     member private this.RenderSelectionOverlay(context: DrawingContext, selection: Selection) =
         match captureResult with
         | Some result ->
-            let scale = result.ScaleFactor.Value
             let localBounds = this.ToControlRect selection.Bounds
             let selectionRect =
                 Rect(
-                    localBounds.X * scale,
-                    localBounds.Y * scale,
-                    localBounds.Width * scale,
-                    localBounds.Height * scale
+                    localBounds.X,
+                    localBounds.Y,
+                    localBounds.Width,
+                    localBounds.Height
                 )
 
             // Capture region hiển thị desktop gốc rõ; bắt buộc fill brush trong suốt (alpha 0)
@@ -2005,9 +2047,9 @@ type CaptureCanvas() as this =
             // Đường viền đơn mảnh căn nửa pixel ra ngoài biên (BorderRect = Inflate(0.5)).
             let borderRect = selectionRect.Inflate(0.5)
 
-            // Kích thước màn hình physical (để kẹp biên pin khi vùng chọn chạm sát mép).
-            let screenW = result.VirtualBounds.Width * scale
-            let screenH = result.VirtualBounds.Height * scale
+            // Kích thước viewport control-local (để kẹp biên pin khi vùng chọn chạm sát mép).
+            let screenW = if this.Bounds.Width > 0.0 then this.Bounds.Width else result.VirtualBounds.Width
+            let screenH = if this.Bounds.Height > 0.0 then this.Bounds.Height else result.VirtualBounds.Height
             let pinRadius = Selection.HandleRadius
 
             let clampVal (v: float) (minV: float) (maxV: float) =
@@ -2066,8 +2108,8 @@ type CaptureCanvas() as this =
 
                     if visible then
                         let localCenter = this.ToControlPoint center
-                        let cx = localCenter.X * scale
-                        let cy = localCenter.Y * scale
+                        let cx = localCenter.X
+                        let cy = localCenter.Y
                         let cxClamped = clampVal cx pinRadius (screenW - pinRadius)
                         let cyClamped = clampVal cy pinRadius (screenH - pinRadius)
                         context.DrawEllipse(pinFill, pinPen, Avalonia.Point(cxClamped, cyClamped), pinRadius, pinRadius)
@@ -2080,15 +2122,14 @@ type CaptureCanvas() as this =
         match renderModel.Selection, renderModel.GeometryText with
         | Some selection, Some text ->
             match captureResult with
-            | Some result ->
-                let scale = result.ScaleFactor.Value
+            | Some _ ->
                 let localBounds = this.ToControlRect selection.Bounds
                 let selRect =
                     Rect(
-                        localBounds.X * scale,
-                        localBounds.Y * scale,
-                        localBounds.Width * scale,
-                        localBounds.Height * scale
+                        localBounds.X,
+                        localBounds.Y,
+                        localBounds.Width,
+                        localBounds.Height
                     )
 
                 let badgeText =
@@ -2121,16 +2162,15 @@ type CaptureCanvas() as this =
     /// Khung đứt nét Kawaii Blue #38BDF8 bao quanh bounding box, handle nền trắng viền xanh.
     member private this.RenderSelectedAnnotation(context: DrawingContext, annotation: Annotation) =
         match captureResult with
-        | Some result ->
-            let scale = result.ScaleFactor.Value
+        | Some _ ->
             let box = annotation.BoundingBox
             let local = this.ToControlRect box
             let r =
                 Rect(
-                    local.X * scale,
-                    local.Y * scale,
-                    local.Width * scale,
-                    local.Height * scale
+                    local.X,
+                    local.Y,
+                    local.Width,
+                    local.Height
                 )
 
             // Kawaii Blue #38BDF8.
@@ -2206,29 +2246,25 @@ type CaptureCanvas() as this =
         // Vẽ huy hiệu thông tin hình học vùng chọn (FR-SEL-12).
         this.RenderGeometryBadge(context, renderModel)
 
-        // Xác định hệ số phóng to từ CaptureResult.
-        let scale =
-            match captureResult with
-            | Some result -> result.ScaleFactor.Value
-            | None -> 1.0
-
-        // Helpers dùng chung cho việc vẽ annotation lên Avalonia DrawingContext.
+        // Helpers dùng chung cho việc vẽ annotation lên Avalonia DrawingContext (đơn vị control-local DIP).
         let avaloniaColor (color: Color) =
             Avalonia.Media.Color.FromArgb(color.A, color.R, color.G, color.B)
 
         let annotationPen (style: AnnotationStyle) : Pen =
             let mediaColor = avaloniaColor style.Color
             let brush = new SolidColorBrush(mediaColor)
-            let thickness = style.StrokeWidth.Value * scale
+            let thickness = style.StrokeWidth.Value
             new Pen(brush, thickness)
 
-        let avPoint (p: Point) = Avalonia.Point(p.X * scale, p.Y * scale)
+        let avPoint (p: Point) =
+            let c = this.ToControlPoint p
+            Avalonia.Point(c.X, c.Y)
 
         // Vẽ một annotation đã commit hoặc đang preview.
         let drawAnnotation (annotation: Annotation) =
             match annotation.Tool with
             | Tool.Pencil points ->
-                PencilPreview.buildGeometry scale annotation.Style.StrokeWidth.Value points
+                PencilPreview.buildGeometry this.ToControlPoint annotation.Style.StrokeWidth.Value points
                 |> Option.iter (fun (geometry: Geometry) ->
                     let pen = annotationPen annotation.Style
                     context.DrawGeometry(null, pen, geometry)
@@ -2252,7 +2288,7 @@ type CaptureCanvas() as this =
                 if len > 1e-6 then
                     let ux = dx / len
                     let uy = dy / len
-                    let arrowLength = float annotation.Style.StrokeWidth.Value * scale * 4.0
+                    let arrowLength = float annotation.Style.StrokeWidth.Value * 4.0
                     let theta = Math.PI / 6.0 // 30°
                     let cosTheta = Math.Cos(theta)
                     let sinTheta = Math.Sin(theta)
@@ -2275,34 +2311,38 @@ type CaptureCanvas() as this =
             | Tool.Rectangle (startPoint, endPoint, cornerRadius) ->
                 let pen = annotationPen annotation.Style
                 // Normalize về góc trên-trái vì người dùng có thể kéo ngược hướng.
-                let x = Math.Min(startPoint.X, endPoint.X) * scale
-                let y = Math.Min(startPoint.Y, endPoint.Y) * scale
-                let w = Math.Abs(endPoint.X - startPoint.X) * scale
-                let h = Math.Abs(endPoint.Y - startPoint.Y) * scale
+                let p1 = this.ToControlPoint startPoint
+                let p2 = this.ToControlPoint endPoint
+                let x = Math.Min(p1.X, p2.X)
+                let y = Math.Min(p1.Y, p2.Y)
+                let w = Math.Abs(p2.X - p1.X)
+                let h = Math.Abs(p2.Y - p1.Y)
                 let rect = Avalonia.Rect(x, y, w, h)
                 // Giới hạn bo góc để không vượt quá nửa cạnh ngắn hơn.
-                let r = Math.Min(cornerRadius * scale, Math.Min(w / 2.0, h / 2.0))
+                let r = Math.Min(cornerRadius, Math.Min(w / 2.0, h / 2.0))
                 context.DrawRectangle(null, pen, rect, r, r)
 
             | Tool.Circle (startPoint, endPoint, aspectLocked) ->
                 let pen = annotationPen annotation.Style
-                let x = Math.Min(startPoint.X, endPoint.X)
-                let y = Math.Min(startPoint.Y, endPoint.Y)
-                let w = Math.Abs(endPoint.X - startPoint.X)
-                let h = Math.Abs(endPoint.Y - startPoint.Y)
+                let p1 = this.ToControlPoint startPoint
+                let p2 = this.ToControlPoint endPoint
+                let x = Math.Min(p1.X, p2.X)
+                let y = Math.Min(p1.Y, p2.Y)
+                let w = Math.Abs(p2.X - p1.X)
+                let h = Math.Abs(p2.Y - p1.Y)
                 // aspectLocked từ Ctrl: dùng cạnh ngắn hơn làm width/height → hình tròn.
                 let side = Math.Min(w, h)
                 let rect =
                     if aspectLocked then
-                        Avalonia.Rect(x * scale, y * scale, side * scale, side * scale)
+                        Avalonia.Rect(x, y, side, side)
                     else
-                        Avalonia.Rect(x * scale, y * scale, w * scale, h * scale)
+                        Avalonia.Rect(x, y, w, h)
                 context.DrawEllipse(null, pen, rect.Center, rect.Width / 2.0, rect.Height / 2.0)
 
             | Tool.Marker points ->
                 // Marker preview: nét bán trong suốt, độ dày gấp 3, alpha 35%.
                 if not (List.isEmpty points) then
-                    let thickness = annotation.Style.StrokeWidth.Value * scale * 3.0
+                    let thickness = annotation.Style.StrokeWidth.Value * 3.0
                     let mediaColor = avaloniaColor annotation.Style.Color
                     let markerColor = Avalonia.Media.Color.FromArgb(byte (255.0 * 0.35), mediaColor.R, mediaColor.G, mediaColor.B)
                     let brush = new SolidColorBrush(markerColor)
@@ -2316,10 +2356,12 @@ type CaptureCanvas() as this =
 
             | Tool.Pixelate (startPoint, endPoint, _) ->
                 // Preview: hình chữ nhật mờ bán trong suốt chỉ vùng sẽ pixelate.
-                let x = Math.Min(startPoint.X, endPoint.X) * scale
-                let y = Math.Min(startPoint.Y, endPoint.Y) * scale
-                let w = Math.Abs(endPoint.X - startPoint.X) * scale
-                let h = Math.Abs(endPoint.Y - startPoint.Y) * scale
+                let p1 = this.ToControlPoint startPoint
+                let p2 = this.ToControlPoint endPoint
+                let x = Math.Min(p1.X, p2.X)
+                let y = Math.Min(p1.Y, p2.Y)
+                let w = Math.Abs(p2.X - p1.X)
+                let h = Math.Abs(p2.Y - p1.Y)
                 let rect = Avalonia.Rect(x, y, w, h)
                 let brush = new SolidColorBrush(Avalonia.Media.Color.FromArgb(128uy, 0uy, 0uy, 0uy))
                 context.DrawRectangle(brush, null, rect)
@@ -2328,7 +2370,7 @@ type CaptureCanvas() as this =
                 // Text đã commit: vẽ trực tiếp bằng Avalonia FormattedText.
                 // Hỗ trợ nhiều dòng (FR-ANN-21): tách theo ký tự xuống dòng.
                 let text = content.Trim()
-                let fontSize = annotation.Style.FontSize * scale
+                let fontSize = annotation.Style.FontSize
                 if fontSize > 0.0 then
                     let lineHeight = fontSize * 1.2
                     let origin = avPoint position
@@ -2356,10 +2398,12 @@ type CaptureCanvas() as this =
 
             | Tool.Icon (position, width, height, iconId) ->
                 // MVP placeholder: vẽ hình chữ nhật nét đứt với chữ "ICON".
-                let x = position.X * scale
-                let y = position.Y * scale
-                let w = width * scale
-                let h = height * scale
+                let p1 = this.ToControlPoint position
+                let p2 = this.ToControlPoint { X = position.X + width; Y = position.Y + height }
+                let x = p1.X
+                let y = p1.Y
+                let w = p2.X - p1.X
+                let h = p2.Y - p1.Y
                 let rect = Avalonia.Rect(x, y, w, h)
                 let mediaColor = avaloniaColor annotation.Style.Color
                 let dashedPen =
@@ -2387,10 +2431,12 @@ type CaptureCanvas() as this =
                 // Invert preview: checkerboard (ô trắng/đen xen kẽ) báo hiệu vùng sẽ bị đảo màu,
                 // phân biệt rõ với Pixelate (nền đen mờ). Hiệu ứng đảo bit thực tế được áp dụng
                 // trong Skia export renderer bằng SKBlendMode.Difference.
-                let x = Math.Min(startPoint.X, endPoint.X) * scale
-                let y = Math.Min(startPoint.Y, endPoint.Y) * scale
-                let w = Math.Abs(endPoint.X - startPoint.X) * scale
-                let h = Math.Abs(endPoint.Y - startPoint.Y) * scale
+                let p1 = this.ToControlPoint startPoint
+                let p2 = this.ToControlPoint endPoint
+                let x = Math.Min(p1.X, p2.X)
+                let y = Math.Min(p1.Y, p2.Y)
+                let w = Math.Abs(p2.X - p1.X)
+                let h = Math.Abs(p2.Y - p1.Y)
                 let rect = Avalonia.Rect(x, y, w, h)
                 let mediaColor = avaloniaColor annotation.Style.Color
                 let dashPen = new Pen(new SolidColorBrush(mediaColor), 1.5, DashStyle = new DashStyle([| 6.0; 4.0 |], 0.0))
@@ -2413,9 +2459,10 @@ type CaptureCanvas() as this =
             | Tool.CircleCounter (center, index, radius) ->
                 // Huy hiệu số: nền tròn tô màu vẽ, chữ số tương phản theo luminance (FR-ANN-10).
                 let c = annotation.Style.Color
-                let cx = center.X * scale
-                let cy = center.Y * scale
-                let r = radius * scale
+                let cp = this.ToControlPoint center
+                let cx = cp.X
+                let cy = cp.Y
+                let r = radius
                 let fillBrush = new SolidColorBrush(avaloniaColor c)
                 context.DrawEllipse(fillBrush, null, Avalonia.Point(cx, cy), r, r)
 
@@ -2426,7 +2473,7 @@ type CaptureCanvas() as this =
                     else
                         Avalonia.Media.Color.FromRgb(0xFFuy, 0xFFuy, 0xFFuy)
 
-                let fontSize = radius * 1.1 * scale
+                let fontSize = radius * 1.1
                 if fontSize > 0.0 then
                     let ft =
                         new FormattedText(
@@ -2448,7 +2495,7 @@ type CaptureCanvas() as this =
                 match renderModel.Selection with
                 | Some sel ->
                     let localBounds = this.ToControlRect sel.Bounds
-                    Rect(localBounds.X * scale, localBounds.Y * scale, localBounds.Width * scale, localBounds.Height * scale)
+                    Rect(localBounds.X, localBounds.Y, localBounds.Width, localBounds.Height)
                 | None -> Rect(0.0, 0.0, this.Bounds.Width, this.Bounds.Height)
 
             use _clip = context.PushClip(clipRect)

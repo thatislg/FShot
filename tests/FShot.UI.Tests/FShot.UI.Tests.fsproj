@@ -14,6 +14,7 @@
     <Compile Include="FakePlatformServices.fs" />
     <Compile Include="HeadlessTestSession.fs" />
     <Compile Include="CaptureCanvasRegressionTests.fs" />
+    <Compile Include="ScreenPickerLayoutTests.fs" />
     <Compile Include="ToolbarIconsTests.fs" />
     <Compile Include="ToolbarInteractionTests.fs" />
     <Compile Include="ToolbarVisualsTests.fs" />

@@ -146,18 +146,25 @@ type MacCaptureService
     let runCg =
         defaultArg captureCg MacNative.captureDisplayCg
 
-    let buildResult (detail: MacDisplayDetail) (pixels: byte[]) (w: int) (h: int) (stride: int) =
-        Ok
-            {
-              Pixels = pixels
-              Width = w
-              Height = h
-              Stride = stride
-              PixelFormat = PixelFormat.Bgra32
-              VirtualBounds = detail.Info.VirtualBounds
-              ScaleFactor = detail.Info.ScaleFactor
-              ScreenIndex = detail.Info.Index
-            }
+    /// Tự hiệu chuẩn `ScaleFactor` theo tỷ lệ thực tế `outW / VirtualBounds.Width`
+    /// để chịu được chế độ scaled không chuẩn hoặc fallback CoreGraphics.
+    let computeCalibratedScale (detail: MacDisplayDetail) (outW: int) : ScaleFactor =
+        if outW > 0 && detail.Info.VirtualBounds.Width > 0.0 then
+            ScaleFactor.Create(float outW / detail.Info.VirtualBounds.Width)
+        else
+            detail.Info.ScaleFactor
+
+    let buildResult (detail: MacDisplayDetail) (pixels: byte[]) (w: int) (h: int) (stride: int) : CaptureResult =
+        {
+          Pixels = pixels
+          Width = w
+          Height = h
+          Stride = stride
+          PixelFormat = PixelFormat.Bgra32
+          VirtualBounds = detail.Info.VirtualBounds
+          ScaleFactor = computeCalibratedScale detail w
+          ScreenIndex = detail.Info.Index
+        }
 
     let tryCaptureWithRetry
         (detail: MacDisplayDetail)
@@ -173,17 +180,7 @@ type MacCaptureService
             let status, outW, outH, outStride = invoke physW physH buffer
 
             if status = MacNative.CaptureOk then
-                Choice1Of2
-                    {
-                      Pixels = buffer
-                      Width = outW
-                      Height = outH
-                      Stride = outStride
-                      PixelFormat = PixelFormat.Bgra32
-                      VirtualBounds = detail.Info.VirtualBounds
-                      ScaleFactor = detail.Info.ScaleFactor
-                      ScreenIndex = detail.Info.Index
-                    }
+                Choice1Of2(buildResult detail buffer outW outH outStride)
             elif status = MacNative.CaptureErrBufferTooSmall && outW > 0 && outH > 0 then
                 let retryBytes = int64 outW * int64 outH * 4L
                 if retryBytes <= 0L || retryBytes > int64 Int32.MaxValue then
@@ -193,17 +190,7 @@ type MacCaptureService
                     let retryStatus, rw, rh, rstride = invoke outW outH retryBuffer
 
                     if retryStatus = MacNative.CaptureOk then
-                        Choice1Of2
-                            {
-                              Pixels = retryBuffer
-                              Width = rw
-                              Height = rh
-                              Stride = rstride
-                              PixelFormat = PixelFormat.Bgra32
-                              VirtualBounds = detail.Info.VirtualBounds
-                              ScaleFactor = detail.Info.ScaleFactor
-                              ScreenIndex = detail.Info.Index
-                            }
+                        Choice1Of2(buildResult detail retryBuffer rw rh rstride)
                     else
                         Choice2Of2 retryStatus
             else
@@ -299,4 +286,40 @@ type MacCaptureService
                                 |> Array.toList
 
                             return MacVirtualScreenStitcher.stitch captured
+            }
+
+        member _.CaptureAllScreensAsync() =
+            async {
+                if not (checkGuiSession ()) then
+                    return Error CaptureError.CaptureApiNotAvailable
+                elif not (checkPermission ()) then
+                    return Error CaptureError.PermissionDenied
+                else
+                    let details = screens.GetDisplayDetails()
+
+                    match details with
+                    | [] -> return Error CaptureError.SurfaceIsEmpty
+                    | many ->
+                        let! results =
+                            many
+                            |> List.map (fun d -> async { return captureDisplay d })
+                            |> Async.Parallel
+
+                        let firstError =
+                            results
+                            |> Array.tryPick (function
+                                | Error err -> Some err
+                                | Ok _ -> None)
+
+                        match firstError with
+                        | Some err -> return Error err
+                        | None ->
+                            let captured =
+                                results
+                                |> Array.choose (function
+                                    | Ok r -> Some r
+                                    | Error _ -> None)
+                                |> Array.toList
+
+                            return Ok captured
             }

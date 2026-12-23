@@ -1,0 +1,50 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:FShot.UI.Localization"
+        x:Class="FShot.UI.Windows.ScreenPickerWindow"
+        Title="{l:Tr picker.title}"
+        WindowDecorations="None"
+        WindowStartupLocation="Manual"
+        SizeToContent="WidthAndHeight"
+        CanResize="False"
+        Topmost="True"
+        ShowInTaskbar="False"
+        Background="Transparent">
+    <Border Margin="12"
+            Padding="18,14,18,18"
+            CornerRadius="14"
+            Background="#F21E293B"
+            BorderBrush="#66475569"
+            BorderThickness="1"
+            BoxShadow="0 12 32 0 #80000000">
+        <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                <StackPanel Spacing="2">
+                    <TextBlock x:Name="TitleText"
+                               Text="{l:Tr picker.title}"
+                               FontSize="16"
+                               FontWeight="SemiBold"
+                               Foreground="#F8FAFC" />
+                    <TextBlock x:Name="SubtitleText"
+                               FontSize="12"
+                               Foreground="#CBD5E1" />
+                </StackPanel>
+                <Button Grid.Column="1"
+                        Content="✕"
+                        Width="28"
+                        Height="28"
+                        Padding="0"
+                        CornerRadius="6"
+                        Background="Transparent"
+                        Foreground="#CBD5E1"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center"
+                        Click="OnCloseClick" />
+            </Grid>
+
+            <Canvas x:Name="MapCanvas"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center" />
+        </StackPanel>
+    </Border>
+</Window>

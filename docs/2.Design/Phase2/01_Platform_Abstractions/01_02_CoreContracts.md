@@ -13,9 +13,11 @@ Kiểu `ScreenInfo` hiện nằm trong `src/FShot.Platform.Win32/Screen/ScreenIn
   - `Index: int` — chỉ số màn hình tuần tự từ `0`.
   - `Name: string` — định danh hiển thị (ví dụ `DISPLAY1`, `DP-1`, `eDP-1`).
   - `IsPrimary: bool` — cờ màn hình chính.
-  - `VirtualBounds: Rect` — tọa độ logical (DIP) trong không gian Virtual Desktop.
-  - `ScaleFactor: ScaleFactor` — hệ số DPI (ví dụ `1.0`, `1.25`, `1.5`, `2.0`).
+  - `VirtualBounds: Rect` — tọa độ logical (DIP / Points) dùng cho kích thước cửa sổ Avalonia và bố cục tương đối giữa các màn hình.
+  - `PhysicalBounds: Rect` — *(Bổ sung theo thiết kế Đa Màn Hình & Mixed-DPI)* tọa độ framebuffer vật lý gốc của OS (`rcMonitor` trên Win32 `PerMonitorV2`, `XRRMonitorInfo` trên Linux X11, `Screen.Bounds` trên Wayland, kích thước pixel thực trên macOS) dùng cho API chụp ảnh, `SetWindowPos` / `XMoveResizeWindow` và kiểm tra vị trí con trỏ vật lý mà không bị nhân đôi `ScaleFactor`.
+  - `ScaleFactor: ScaleFactor` — hệ số DPI riêng của màn hình đó (ví dụ `1.0`, `1.25`, `1.5`, `2.0`).
 - **Thuộc tính dẫn xuất giữ nguyên:** `PhysicalSize : int * int` và `Contains(point: Point) : bool`.
+- **Tài liệu thiết kế chi tiết:** Xem `docs/MultiMonitor_ScreenPicker_And_PerScreen_DPI_Design.md` (Mục 4 & Mục 5).
 
 ### 1.2 Hợp đồng `IScreenEnumerator`
 - `GetScreens() : ScreenInfo list` — trả về danh sách màn hình hiện có; nếu không đọc được từ hệ thống phải trả về danh sách rỗng (không ném exception).
@@ -30,6 +32,7 @@ Giữ nguyên `FShot.Core.Domain.ICaptureService` làm hợp đồng chuẩn duy
 - `CaptureScreenAsync(screenIndex: int) : Async<Result<CaptureResult, CaptureError>>`
 - `CaptureCursorScreenAsync() : Async<Result<CaptureResult, CaptureError>>`
 - `CaptureVirtualScreenAsync() : Async<Result<CaptureResult, CaptureError>>`
+- `CaptureAllScreensAsync() : Async<Result<CaptureResult list, CaptureError>>` — *(Bổ sung theo thiết kế `MultiMonitor_ScreenPicker_And_PerScreen_DPI_Design.md`)* chụp đóng băng đồng thời tất cả các màn hình đang hoạt động ở đúng độ phân giải vật lý và `ScaleFactor` gốc của riêng từng màn hình (không ghép/downscale), phục vụ `ScreenPickerWindow` hiển thị ảnh preview thu nhỏ và chuyển tiếp 0ms sang overlay.
 
 ### Mở rộng nhỏ cho `CaptureError` (Tương thích ngược)
 Trong `FShot.Core.Domain.CaptureError`, hiện đã có: `PermissionDenied | ScreenNotFound of int | CaptureApiNotAvailable | SurfaceIsEmpty | Unknown of string`.

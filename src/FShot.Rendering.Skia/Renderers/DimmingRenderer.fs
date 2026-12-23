@@ -23,10 +23,25 @@ module DimmingRenderer =
         =
 
         let screenRect =
-            DomainToSkia.rectToSkPhysical captureResult.ScaleFactor captureResult.VirtualBounds
+            if captureResult.Width > 0 && captureResult.Height > 0 then
+                SKRect(0.0f, 0.0f, float32 captureResult.Width, float32 captureResult.Height)
+            else
+                let s = captureResult.ScaleFactor.Value
+                SKRect(
+                    0.0f,
+                    0.0f,
+                    float32 (captureResult.VirtualBounds.Width * s),
+                    float32 (captureResult.VirtualBounds.Height * s)
+                )
 
+        let physSelection = captureResult.LogicalSelectionToPhysical selectionBounds
         let selectionRect =
-            DomainToSkia.rectToSkPhysical captureResult.ScaleFactor selectionBounds
+            SKRect(
+                float32 physSelection.X,
+                float32 physSelection.Y,
+                float32 physSelection.Right,
+                float32 physSelection.Bottom
+            )
 
         let alphaByte =
             let raw = int (opacity * 255.0)

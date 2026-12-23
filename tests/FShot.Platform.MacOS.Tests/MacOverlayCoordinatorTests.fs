@@ -17,6 +17,7 @@ module MacOverlayCoordinatorTests =
               Name = name
               IsPrimary = isPrimary
               VirtualBounds = bounds
+              PhysicalBounds = ScreenInfo.ComputePhysicalBounds bounds (ScaleFactor.Create scale)
               ScaleFactor = ScaleFactor.Create scale
             }
           DisplayId = displayId

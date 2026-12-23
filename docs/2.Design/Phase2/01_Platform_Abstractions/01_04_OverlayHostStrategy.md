@@ -62,3 +62,23 @@ flowchart LR
 2. **Tiêm `ICaptureService` và `IScreenEnumerator` vào `CaptureOverlayWindow`:**
    - Xóa dòng khởi tạo cứng `new CompositeCaptureService()` và `ScreenEnumeration.getScreens()` bên trong `CaptureOverlayWindow.ShowOverlayAsync()`.
    - `CaptureOverlayWindow` nhận `PlatformServices` (hoặc `CaptureResult` đã chụp sẵn từ `OverlaySessionLauncher`) để dễ dàng tái sử dụng cho cả Mô hình 1 lẫn Mô hình 2 và thuận tiện cho headless UI test.
+
+---
+
+## 4. Cập nhật Kiến trúc Thống nhất Đa Màn Hình & Đa DPI (Windows · macOS · Linux)
+
+> **Bản sửa đổi kiến trúc (Supersedes Mô hình 1 & Mô hình 2 cho chụp tương tác GUI đa màn hình):**  
+> Xem tài liệu đặc tả đầy đủ tại `docs/MultiMonitor_ScreenPicker_And_PerScreen_DPI_Design.md`.
+
+Thực tế vận hành trên cấu hình **≥ 2 màn hình có độ phân giải và tỷ lệ DPI khác nhau (hoặc độ phân giải tùy chỉnh không phải Recommended)** cho thấy việc ép 1 cửa sổ trải qua nhiều màn hình (Mô hình 1) hoặc mở đồng loạt $N$ cửa sổ fullscreen (Mô hình 2) gặp giới hạn hệ thống trên cả 3 OS:
+- **Windows (`PerMonitorV2`):** Một `HWND` trải qua 2 màn hình khác DPI chỉ mang 1 `RenderScaling` duy nhất tại một thời điểm, gây lệch quy đổi tọa độ chuột trên màn hình còn lại.
+- **macOS (`AppKit`):** Chế độ mặc định *Displays have separate Spaces* cắt cụt cửa sổ ở ranh giới màn hình và 1 `NSWindow` chỉ có 1 `backingScaleFactor`.
+- **Linux (`X11` & `Wayland`):** Giao thức `xdg-shell` trên Wayland không cho phép cửa sổ trải qua nhiều `wl_output`, và fractional scaling khác nhau giữa các màn hình làm lệch hệ số nhân nếu gộp chung 1 bề mặt.
+
+### Mô hình 3 (Thống nhất trên cả 3 OS) — Freeze-Frame Screen Picker + Single-Monitor Targeted Overlay
+1. **Khi máy chỉ có 1 màn hình ($N = 1$):** Chụp thẳng màn hình đó (`CaptureScreenAsync(0)`) và mở 1 `CaptureOverlayWindow` phủ khít màn hình đó.
+2. **Khi máy có nhiều màn hình ($N \ge 2$):**
+   - **Chế độ mặc định (`multiMonitorCaptureMode = "ask"`):** Gọi `CaptureAllScreensAsync()` để **chụp đóng băng đồng thời tất cả $N$ màn hình vào RAM trước** (giữ nguyên menu tạm thời), sau đó mở `ScreenPickerWindow` tại trung tâm màn hình đang chứa con trỏ chuột (hiển thị sơ đồ vị trí + ảnh preview thu nhỏ thực tế + phím số `1..N`). Khi người dùng chọn màn hình $k$, giải phóng buffer các màn hình khác và mở **duy nhất 1 `CaptureOverlayWindow` trên màn hình $k`** trong **0ms** từ `CaptureResult` đã chụp sẵn.
+   - **Chế độ chụp nhanh (`multiMonitorCaptureMode = "cursor"`):** Tự động xác định màn hình chứa chuột qua `TryGetScreenAtCursor()`, chụp riêng màn hình đó và mở `CaptureOverlayWindow` phủ khít màn hình đó.
+3. **Định vị & Tọa độ trên màn hình đích $k$:**
+   - `IOverlayWindowPositioner` dùng trực tiếp `ScreenInfo.PhysicalBounds` (trên Win32 `SetWindowPos`, Linux X11/XWayland `XMoveResizeWindow` + `_NET_WM_FULLSCREEN_MONITORS`) hoặc `ScreenInfo.VirtualBounds` đổi sang Bottom-Left (trên macOS `NSWindow.setFrame`), đảm bảo `TopLevel.RenderScaling`, tọa độ con trỏ chuột, lớp vẽ `CaptureCanvas` (Logical DIP) và vùng cắt `LogicalSelectionToPhysical` khớp tuyệt đối **1:1 từng pixel**.

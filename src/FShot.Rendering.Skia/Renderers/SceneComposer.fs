@@ -21,6 +21,35 @@ module SceneComposer =
     let private renderDimming (canvas: SKCanvas) (selection: Selection) (captureResult: CaptureResult) =
         DimmingRenderer.renderDefault canvas captureResult selection.Bounds
 
+    /// Suy tỷ lệ vật lý thực tế (sx, sy) từ kích thước bitmap / VirtualBounds,
+    /// fallback về ScaleFactor.Value nếu kích thước không dương.
+    let private actualScales (captureResult: CaptureResult) : float * float =
+        let sx =
+            if captureResult.Width > 0 && captureResult.VirtualBounds.Width > 0.0 then
+                float captureResult.Width / captureResult.VirtualBounds.Width
+            else
+                captureResult.ScaleFactor.Value
+
+        let sy =
+            if captureResult.Height > 0 && captureResult.VirtualBounds.Height > 0.0 then
+                float captureResult.Height / captureResult.VirtualBounds.Height
+            else
+                captureResult.ScaleFactor.Value
+
+        sx, sy
+
+    /// Áp dụng phép biến đổi dịch gốc VirtualBounds và bù tỷ lệ (nếu sx/sy khác ScaleFactor)
+    /// cho canvas trước khi vẽ Annotation ở không gian VirtualBounds.
+    let private applyAnnotationTransform (canvas: SKCanvas) (captureResult: CaptureResult) =
+        let sx, sy = actualScales captureResult
+        let s = captureResult.ScaleFactor.Value
+        if s > 0.0 && (abs (sx - s) > 1e-6 || abs (sy - s) > 1e-6) then
+            canvas.Scale(float32 (sx / s), float32 (sy / s))
+        canvas.Translate(
+            -float32 (captureResult.VirtualBounds.X * s),
+            -float32 (captureResult.VirtualBounds.Y * s)
+        )
+
     /// Vẽ đường viền vùng chọn.
     let private renderSelectionBorder
         (canvas: SKCanvas)
@@ -28,7 +57,8 @@ module SceneComposer =
         (captureResult: CaptureResult)
         =
 
-        let rect = DomainToSkia.rectToSkPhysical captureResult.ScaleFactor selection.Bounds
+        let phys = captureResult.LogicalSelectionToPhysical selection.Bounds
+        let rect = SKRect(float32 phys.X, float32 phys.Y, float32 phys.Right, float32 phys.Bottom)
         use paint = DomainToSkia.createStrokePaint FShot.Core.Geometry.Color.White 1.5f
         canvas.DrawRect(rect, paint)
 
@@ -39,17 +69,21 @@ module SceneComposer =
         (captureResult: CaptureResult)
         =
 
+        let sx, sy = actualScales captureResult
+        let originX = captureResult.VirtualBounds.X
+        let originY = captureResult.VirtualBounds.Y
         let halfSize = float32 Selection.HandleSize / 2.0f
         use paint = DomainToSkia.createFillPaint FShot.Core.Geometry.Color.White
 
         for (_, center) in selection.HandleCenters do
-            let skCenter = DomainToSkia.pointToSkPhysical captureResult.ScaleFactor center
+            let cx = float32 ((center.X - originX) * sx)
+            let cy = float32 ((center.Y - originY) * sy)
             let handleRect =
                 SKRect(
-                    skCenter.X - halfSize,
-                    skCenter.Y - halfSize,
-                    skCenter.X + halfSize,
-                    skCenter.Y + halfSize
+                    cx - halfSize,
+                    cy - halfSize,
+                    cx + halfSize,
+                    cy + halfSize
                 )
 
             canvas.DrawRect(handleRect, paint)
@@ -74,9 +108,12 @@ module SceneComposer =
             renderSelectionBorder canvas selection captureResult
             renderSelectionHandles canvas selection captureResult
 
-        // 4. Annotations đã commit.
+        // 4. Annotations đã commit (dịch gốc VirtualBounds & bù tỷ lệ thực tế).
+        canvas.Save() |> ignore
+        applyAnnotationTransform canvas captureResult
         for annotation in annotations do
             AnnotationRenderer.renderAnnotation canvas captureResult.ScaleFactor annotation
+        canvas.Restore() |> ignore
 
         // 5. Preview annotation đang vẽ.
         ()
@@ -112,10 +149,10 @@ module SceneComposer =
         let sampling = new SKSamplingOptions(SKCubicResampler.Mitchell)
         canvas.DrawBitmap(fullBitmap, sourceRect, destRect, sampling)
 
-        // Vẽ annotations, dịch gốc tọa độ để nằm trong vùng crop.
-        let physicalSelection = captureResult.LogicalSelectionToPhysical selection.Bounds
+        // Vẽ annotations, dịch gốc tọa độ vùng chọn & VirtualBounds để nằm đúng trong vùng crop.
         canvas.Save() |> ignore
         canvas.Translate(-float32 physicalSelection.X, -float32 physicalSelection.Y) |> ignore
+        applyAnnotationTransform canvas captureResult
 
         for annotation in annotations do
             AnnotationRenderer.renderAnnotation canvas captureResult.ScaleFactor annotation

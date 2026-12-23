@@ -71,7 +71,10 @@
       "copyPathAfterSaveOn": "Copy đường dẫn sau khi lưu",
       "copyPathAfterSaveOff": "Không copy đường dẫn sau khi lưu",
       "undoLimit": "Giới hạn lịch sử Undo/Redo",
-      "undoStepsSuffix": " bước"
+      "undoStepsSuffix": " bước",
+      "multiMonitorMode": "Khi chụp trên nhiều màn hình",
+      "multiMonitorAsk": "Hiện bảng chọn màn hình kèm ảnh xem trước",
+      "multiMonitorCursor": "Tự động chụp màn hình đang có con trỏ chuột"
     },
     "appearance": {
       "uiColor": "Màu accent chính",
@@ -148,6 +151,21 @@
   "screen": {
     "none": "(không phát hiện màn hình)",
     "item": "Màn hình {0}: {1}"
+  },
+  "macPermission": {
+    "title": "Cần cấp quyền Ghi màn hình (macOS)",
+    "message": "F-Shot cần quyền Ghi màn hình (Screen Recording) trong Cài đặt hệ thống để chụp màn hình. Sau khi bật công tắc, vui lòng thoát và mở lại F-Shot.",
+    "updateHint": "Mẹo khi cập nhật bản test: nếu bật quyền nhưng vẫn không chụp được, hãy xóa dòng F-Shot cũ bằng dấu − trong System Settings, hoặc chạy lệnh Terminal sau rồi cấp lại quyền:",
+    "openSettings": "Mở Cài đặt hệ thống",
+    "copyResetCmd": "Sao chép lệnh",
+    "copied": "Đã sao chép lệnh đặt lại quyền vào clipboard."
+  },
+  "picker": {
+    "title": "Chọn màn hình để chụp",
+    "subtitle": "Nhấp chuột hoặc nhấn phím số 1–{0} · Enter để chọn · Esc để hủy",
+    "primaryBadge": "Chính",
+    "cursorBadge": "Đang có chuột",
+    "resolutionFormat": "{0} × {1} · {2}%"
   },
   "notify": {
     "default": "Thông báo",

@@ -25,9 +25,9 @@
          sang obj\wappublish\<rid>\ nhưng không tự chạy lại NuGet Restore cho F# project.
          Trỏ cố định ProjectAssetsFile về obj\project.assets.json nơi đã có sẵn toàn bộ RID. -->
     <ProjectAssetsFile Condition="!Exists('$(ProjectAssetsFile)') and Exists('$(MSBuildProjectDirectory)\obj\project.assets.json')">$(MSBuildProjectDirectory)\obj\project.assets.json</ProjectAssetsFile>
-    <Version>1.0.3</Version>
-    <AssemblyVersion>1.0.3.0</AssemblyVersion>
-    <FileVersion>1.0.3.0</FileVersion>
+    <Version>1.1.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
   </PropertyGroup>
 
   <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
@@ -55,9 +55,12 @@
     <Compile Include="SkiaCanvas\CaptureCanvas.axaml.fs" />
     <Compile Include="Windows\NotificationWindow.axaml.fs" />
     <Compile Include="Windows\AboutWindow.axaml.fs" />
+    <Compile Include="Windows\PermissionGuideWindow.axaml.fs" />
     <Compile Include="Windows\CaptureOverlayWindow.axaml.fs" />
     <Compile Include="Windows\FileNameEditor.axaml.fs" />
     <Compile Include="Windows\ColorSelector.axaml.fs" />
+    <Compile Include="Windows\ScreenPickerLayout.fs" />
+    <Compile Include="Windows\ScreenPickerWindow.axaml.fs" />
     <Compile Include="ConfigRuntime.fs" />
     <Compile Include="Windows\SettingsWindow.axaml.fs" />
     <Compile Include="Windows\LauncherWindow.axaml.fs" />
@@ -73,10 +76,12 @@
     <EmbeddedResource Include="Localization\ja.json" LogicalName="FShot.Localization.ja.json" />
     <EmbeddedResource Include="Windows\NotificationWindow.axaml" />
     <EmbeddedResource Include="Windows\AboutWindow.axaml" />
+    <EmbeddedResource Include="Windows\PermissionGuideWindow.axaml" />
     <EmbeddedResource Include="Windows\PinWindow.axaml" />
     <EmbeddedResource Include="Windows\CaptureOverlayWindow.axaml" />
     <EmbeddedResource Include="Windows\FileNameEditor.axaml" />
     <EmbeddedResource Include="Windows\ColorSelector.axaml" />
+    <EmbeddedResource Include="Windows\ScreenPickerWindow.axaml" />
     <EmbeddedResource Include="Windows\SettingsWindow.axaml" />
     <EmbeddedResource Include="Windows\LauncherWindow.axaml" />
   </ItemGroup>

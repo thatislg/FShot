@@ -1,0 +1,54 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:FShot.UI.Localization"
+        x:Class="FShot.UI.Windows.PermissionGuideWindow"
+        Title="{l:Tr macPermission.title}"
+        Width="460"
+        SizeToContent="Height"
+        CanResize="False"
+        Topmost="True"
+        WindowStartupLocation="CenterScreen">
+    <StackPanel Margin="22" Spacing="12">
+        <TextBlock Text="{l:Tr macPermission.title}"
+                   FontSize="17"
+                   FontWeight="SemiBold"
+                   TextWrapping="Wrap" />
+
+        <TextBlock Text="{l:Tr macPermission.message}"
+                   TextWrapping="Wrap" />
+
+        <Border Padding="12"
+                CornerRadius="8"
+                Background="#18000000"
+                BorderBrush="#30000000"
+                BorderThickness="1">
+            <StackPanel Spacing="6">
+                <TextBlock Text="{l:Tr macPermission.updateHint}"
+                           FontSize="12"
+                           TextWrapping="Wrap" />
+                <TextBlock x:Name="ResetCommandText"
+                           Text="tccutil reset ScreenCapture org.fshot.FShot"
+                           FontFamily="Menlo, Monaco, Consolas, monospace"
+                           FontSize="11.5"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <TextBlock x:Name="StatusText"
+                   FontSize="12"
+                   Foreground="SeaGreen"
+                   IsVisible="False" />
+
+        <StackPanel Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Spacing="8"
+                    Margin="0,4,0,0">
+            <Button Content="{l:Tr macPermission.copyResetCmd}"
+                    Click="OnCopyCommandClick" />
+            <Button Content="{l:Tr macPermission.openSettings}"
+                    Click="OnOpenSettingsClick" />
+            <Button Content="{l:Tr common.close}"
+                    Click="OnCloseClick" />
+        </StackPanel>
+    </StackPanel>
+</Window>

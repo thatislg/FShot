@@ -85,3 +85,29 @@ module MacOverlayWindowPositionerTests =
             Assert.Equal(982.0, ht, 6)
             Assert.True(mk)
             Assert.True(System.Double.IsFinite y)
+
+    [<Fact>]
+    let ``ApplyVirtualBounds sets makeKey true for target secondary screen even when cursor is elsewhere`` () =
+        let mutable captured = None
+        let screens = MacScreenEnumerator()
+        let pos =
+            MacOverlayWindowPositioner(
+                screens,
+                applyNative = (fun h x y w ht mk ->
+                    captured <- Some(h, x, y, w, ht, mk)
+                    true),
+                getCursorPosition = (fun () -> Some(50.0, 50.0))
+            ) :> IOverlayWindowPositioner
+
+        // Màn hình phụ bên phải (tọa độ âm Y), trong khi con trỏ chuột đang ở màn hình chính (50, 50)
+        let secondaryBounds = { X = 1512.0; Y = -98.0; Width = 1920.0; Height = 1080.0 }
+        pos.ApplyVirtualBounds(99n, "NSWindow", secondaryBounds, secondaryBounds)
+
+        match captured with
+        | None -> Assert.Fail("Expected native apply callback to be invoked.")
+        | Some(h, x, _y, w, ht, mk) ->
+            Assert.Equal(99n, h)
+            Assert.Equal(1512.0, x, 6)
+            Assert.Equal(1920.0, w, 6)
+            Assert.Equal(1080.0, ht, 6)
+            Assert.True(mk)

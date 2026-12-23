@@ -9,18 +9,21 @@ open FShot.Platform.MacOS.Screen
 module MacScreenEnumeratorTests =
 
     let private makeScreen index name isPrimary x y w h scale =
-        {
-          Index = index
-          Name = name
-          IsPrimary = isPrimary
-          VirtualBounds =
+        let bounds =
             {
               X = x
               Y = y
               Width = w
               Height = h
             }
-          ScaleFactor = ScaleFactor.Create scale
+        let scaleFactor = ScaleFactor.Create scale
+        {
+          Index = index
+          Name = name
+          IsPrimary = isPrimary
+          VirtualBounds = bounds
+          PhysicalBounds = ScreenInfo.ComputePhysicalBounds bounds scaleFactor
+          ScaleFactor = scaleFactor
         }
 
     [<Fact>]
@@ -114,6 +117,28 @@ module MacScreenEnumeratorTests =
             Assert.True(d.Info.ScaleFactor.Value > 0.0)
             Assert.True(d.SafeAreaInsetTop >= 0.0)
             Assert.False(String.IsNullOrWhiteSpace d.Info.Name)
+            let expectedPhys = ScreenInfo.ComputePhysicalBounds d.Info.VirtualBounds d.Info.ScaleFactor
+            Assert.Equal(expectedPhys.X, d.Info.PhysicalBounds.X, 6)
+            Assert.Equal(expectedPhys.Y, d.Info.PhysicalBounds.Y, 6)
+            Assert.Equal(expectedPhys.Width, d.Info.PhysicalBounds.Width, 6)
+            Assert.Equal(expectedPhys.Height, d.Info.PhysicalBounds.Height, 6)
+
+    [<Fact>]
+    let ``PhysicalBounds computes round(VirtualBounds * scale) accurately for negative and Retina displays`` () =
+        let retina = makeScreen 0 "Built-in Retina Display" true 0.0 0.0 1512.0 982.0 2.0
+        Assert.Equal(0.0, retina.PhysicalBounds.X, 6)
+        Assert.Equal(0.0, retina.PhysicalBounds.Y, 6)
+        Assert.Equal(3024.0, retina.PhysicalBounds.Width, 6)
+        Assert.Equal(1964.0, retina.PhysicalBounds.Height, 6)
+
+        let extNeg = makeScreen 1 "External" false -1920.0 -240.0 1920.0 1080.0 1.25
+        Assert.Equal(-2400.0, extNeg.PhysicalBounds.X, 6)
+        Assert.Equal(-300.0, extNeg.PhysicalBounds.Y, 6)
+        Assert.Equal(2400.0, extNeg.PhysicalBounds.Width, 6)
+        Assert.Equal(1350.0, extNeg.PhysicalBounds.Height, 6)
+        Assert.Equal((2400, 1350), extNeg.PhysicalSize)
+        Assert.True(extNeg.ContainsPhysical({ X = -2400.0; Y = -300.0 }))
+        Assert.False(extNeg.ContainsPhysical({ X = 0.0; Y = 0.0 }))
 
     [<Fact>]
     let ``MacScreenEnumerator TryGetScreenAtCursor does not throw`` () =

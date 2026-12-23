@@ -72,3 +72,26 @@ type StubCaptureService(screens: IScreenEnumerator) =
 
                     return Ok result
             }
+
+        member this.CaptureAllScreensAsync() =
+            async {
+                let all = screens.GetScreens()
+
+                if List.isEmpty all then
+                    return Error CaptureError.CaptureApiNotAvailable
+                else
+                    let results = ResizeArray<CaptureResult>()
+                    let mutable firstError = None
+
+                    for screen in all do
+                        if firstError.IsNone then
+                            let! r = (this :> ICaptureService).CaptureScreenAsync(screen.Index)
+
+                            match r with
+                            | Ok capture -> results.Add(capture)
+                            | Error err -> firstError <- Some err
+
+                    match firstError with
+                    | Some err -> return Error err
+                    | None -> return Ok(results |> Seq.toList)
+            }

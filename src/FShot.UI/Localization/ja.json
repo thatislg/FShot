@@ -71,7 +71,10 @@
       "copyPathAfterSaveOn": "保存後にファイルパスをコピー",
       "copyPathAfterSaveOff": "保存後にファイルパスをコピーしない",
       "undoLimit": "元に戻す/やり直しの履歴数",
-      "undoStepsSuffix": " 回"
+      "undoStepsSuffix": " 回",
+      "multiMonitorMode": "マルチモニター撮影時の動作",
+      "multiMonitorAsk": "プレビュー付きで画面を選択する",
+      "multiMonitorCursor": "カーソルのある画面を自動的に撮影する"
     },
     "appearance": {
       "uiColor": "メインのアクセントカラー",
@@ -148,6 +151,21 @@
   "screen": {
     "none": "（画面が見つかりません）",
     "item": "画面 {0}: {1}"
+  },
+  "macPermission": {
+    "title": "画面収録の権限が必要です",
+    "message": "スクリーンショットを撮影するには、システム設定で F-Shot の「画面収録」を許可する必要があります。オンにした後、F-Shot を一度終了して開き直してください。",
+    "updateHint": "未署名のテスト版を更新する際のヒント: トグルをオンにしても撮影できない場合は、システム設定で古い F-Shot 項目を「−」で削除するか、次のターミナルコマンドを実行して再度許可してください:",
+    "openSettings": "システム設定を開く",
+    "copyResetCmd": "コマンドをコピー",
+    "copied": "リセット用コマンドをクリップボードにコピーしました。"
+  },
+  "picker": {
+    "title": "撮影する画面を選択",
+    "subtitle": "クリックまたは数字キー 1–{0} · Enter で決定 · Esc でキャンセル",
+    "primaryBadge": "メイン",
+    "cursorBadge": "カーソル位置",
+    "resolutionFormat": "{0} × {1} · {2}%"
   },
   "notify": {
     "default": "お知らせ",

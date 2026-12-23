@@ -40,6 +40,9 @@
                         <TextBlock Text="{l:Tr settings.general.format}" FontWeight="SemiBold" />
                         <ComboBox x:Name="ExtensionCombo" />
 
+                        <TextBlock Text="{l:Tr settings.general.multiMonitorMode}" FontWeight="SemiBold" />
+                        <ComboBox x:Name="MultiMonitorModeCombo" />
+
                         <TextBlock Text="{l:Tr settings.general.jpegQuality}" FontWeight="SemiBold" />
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Slider x:Name="JpegQualitySlider" Minimum="1" Maximum="100" Width="300" />

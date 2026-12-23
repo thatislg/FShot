@@ -8,6 +8,7 @@ open Avalonia.Markup.Xaml
 open Avalonia.Threading
 open FShot.Core.Domain
 open FShot.Core.Geometry
+open FShot.Platform.Abstractions.Screen
 open FShot.Platform.Common.Config
 open FShot.Platform.Common.Capture
 open FShot.UI
@@ -24,10 +25,13 @@ type CaptureOverlayWindow() as this =
     let mutable overlayState: FShot.Core.State.OverlayState option = None
     let mutable configSnapshot: ConfigSnapshot = ConfigStore.loadSnapshot()
     let mutable captureBounds: Rect option = None
+    let mutable targetScreen: ScreenInfo option = None
 
     do
         this.InitializeComponent()
         this.ConfigureOverlayWindow()
+
+        this.Resized.Add(fun _ -> this.SyncCanvasToClientSize())
 
         this.Opened.Add(fun _ ->
             let handle = this.TryGetPlatformHandle()
@@ -51,6 +55,25 @@ type CaptureOverlayWindow() as this =
         with get() = captureBounds
         and set(v) = captureBounds <- v
 
+    /// Màn hình đích khi mở overlay đơn màn hình (dùng cho `ShowPreCapturedOverlayAsync`).
+    member this.TargetScreen
+        with get() = targetScreen
+        and set(v) = targetScreen <- v
+
+    /// Đồng bộ kích thước `RootCanvas` và `CaptureCanvas` bám sát `this.ClientSize` thực tế của OS.
+    member private this.SyncCanvasToClientSize() =
+        let w = this.ClientSize.Width
+        let h = this.ClientSize.Height
+        if w > 0.0 && h > 0.0 then
+            rootCanvas |> Option.iter (fun rc ->
+                rc.Width <- w
+                rc.Height <- h
+            )
+            canvas |> Option.iter (fun c ->
+                c.Width <- w
+                c.Height <- h
+            )
+
     member private this.InitializeComponent() =
         AvaloniaXamlLoader.Load(this)
         canvas <- Some (this.FindControl<CaptureCanvas>("CaptureCanvas"))
@@ -73,6 +96,76 @@ type CaptureOverlayWindow() as this =
         this.Opacity <- 1.0
         this.Cursor <- new Avalonia.Input.Cursor(StandardCursorType.Cross)
 
+    /// Mở overlay tức thì (0ms) từ `CaptureResult` đã được chụp đóng băng trước đó,
+    /// định vị khít màn hình `targetScreen` theo đúng `PhysicalBounds` & `ClientSize` thực tế.
+    member this.ShowPreCapturedOverlayAsync(screen: ScreenInfo, captureResult: CaptureResult) =
+        async {
+            targetScreen <- Some screen
+            captureBounds <- Some screen.VirtualBounds
+            FShotLog.write (sprintf "ShowPreCapturedOverlayAsync: screen=%d (%s) %dx%d pixels"
+                screen.Index screen.Name captureResult.Width captureResult.Height)
+
+            let uiTask =
+                Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(fun () ->
+                    let bounds = screen.VirtualBounds
+                    let physicalBounds =
+                        if screen.PhysicalBounds.Width > 0.0 && screen.PhysicalBounds.Height > 0.0 then
+                            screen.PhysicalBounds
+                        else
+                            ScreenInfo.ComputePhysicalBounds bounds captureResult.ScaleFactor
+
+                    FShotLog.write (sprintf "Capture bounds: X=%.0f Y=%.0f W=%.0f H=%.0f (phys X=%.0f Y=%.0f W=%.0f H=%.0f)"
+                        bounds.X bounds.Y bounds.Width bounds.Height
+                        physicalBounds.X physicalBounds.Y physicalBounds.Width physicalBounds.Height)
+
+                    this.Width <- bounds.Width
+                    this.Height <- bounds.Height
+
+                    rootCanvas |> Option.iter (fun rc ->
+                        rc.Width <- bounds.Width
+                        rc.Height <- bounds.Height
+                    )
+                    canvas |> Option.iter (fun c ->
+                        c.Width <- bounds.Width
+                        c.Height <- bounds.Height
+                        c.SetCaptureResult captureResult
+                    )
+
+                    let config = this.ConfigSnapshot
+                    let state = FShot.Core.State.OverlayStateLogic.init captureResult config
+                    overlayState <- Some state
+
+                    canvas |> Option.iter (fun c -> c.SetOverlayState state)
+
+                    this.IsVisible <- true
+                    FShotLog.write "ShowPreCapturedOverlayAsync: showing window"
+                    this.Show()
+                    // Đặt position SAU Show() để Avalonia tuân thủ Manual startup location.
+                    this.Position <- PixelPoint(int bounds.X, int bounds.Y)
+                    this.Focus() |> ignore
+                    this.Activate() |> ignore
+                    this.Topmost <- true
+                    FShotLog.write (sprintf "ShowPreCapturedOverlayAsync: Avalonia position set to %A" this.Position)
+
+                    let handle = this.TryGetPlatformHandle()
+                    if not (isNull handle) then
+                        PlatformRuntime.current().OverlayPositioner.ApplyVirtualBounds(
+                            handle.Handle,
+                            handle.HandleDescriptor,
+                            bounds,
+                            physicalBounds
+                        )
+                    else
+                        FShotLog.write "ShowPreCapturedOverlayAsync: no platform handle available"
+
+                    // Bám kích thước ClientSize thực tế sau khi OS hoàn tất định vị / DPI transition.
+                    this.SyncCanvasToClientSize()
+                )
+
+            let! _ = uiTask.GetTask() |> Async.AwaitTask
+            ()
+        }
+
     /// Mở cửa sổ phủ vùng chụp và chụp ảnh nền thực tế.
     /// Nếu `CaptureBounds` được đặt, chỉ phủ và chụp màn hình đó; ngược lại phủ toàn Virtual Screen.
     member this.ShowOverlayAsync() =
@@ -80,25 +173,31 @@ type CaptureOverlayWindow() as this =
             FShotLog.write "ShowOverlayAsync starting: capturing screen before showing window..."
 
             let targetBounds =
-                match captureBounds with
-                | Some b -> b
-                | None -> PlatformRuntime.current().Screens.GetVirtualScreenBounds()
+                match targetScreen with
+                | Some s -> s.VirtualBounds
+                | None ->
+                    match captureBounds with
+                    | Some b -> b
+                    | None -> PlatformRuntime.current().Screens.GetVirtualScreenBounds()
 
             let captureService = PlatformRuntime.current().Capture
 
-            // 1. Chụp màn hình thật TRƯỚC KHI hiển thị cửa sổ overlay để có ảnh sạch.
-            let! captureResultOpt =
-                match captureBounds with
-                | Some _ ->
-                    let screens = PlatformRuntime.current().Screens.GetScreens()
-                    let screenOpt =
-                        screens
+            let resolvedScreenOpt =
+                match targetScreen with
+                | Some s -> Some s
+                | None ->
+                    match captureBounds with
+                    | Some _ ->
+                        PlatformRuntime.current().Screens.GetScreens()
                         |> List.tryFind (fun s ->
                             abs(s.VirtualBounds.X - targetBounds.X) < 0.001 &&
                             abs(s.VirtualBounds.Y - targetBounds.Y) < 0.001)
-                    match screenOpt with
-                    | Some s -> captureService.CaptureScreenAsync s.Index
-                    | None -> captureService.CaptureVirtualScreenAsync()
+                    | None -> None
+
+            // 1. Chụp màn hình thật TRƯỚC KHI hiển thị cửa sổ overlay để có ảnh sạch.
+            let! captureResultOpt =
+                match resolvedScreenOpt with
+                | Some s -> captureService.CaptureScreenAsync s.Index
                 | None -> captureService.CaptureVirtualScreenAsync()
 
             match captureResultOpt with
@@ -109,60 +208,20 @@ type CaptureOverlayWindow() as this =
             | Ok captureResult ->
                 FShotLog.write (sprintf "Screen capture ready: %dx%d pixels" captureResult.Width captureResult.Height)
 
-                // 2. Cấu hình canvas, khởi tạo state và hiển thị cửa sổ trên UI thread.
-                let uiTask =
-                    Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(fun () ->
-                        let bounds = targetBounds
-                        let width = int bounds.Width
-                        let height = int bounds.Height
-
-                        FShotLog.write (sprintf "Capture bounds: X=%.0f Y=%.0f W=%.0f H=%.0f" bounds.X bounds.Y bounds.Width bounds.Height)
-
-                        this.Width <- float width
-                        this.Height <- float height
-
-                        rootCanvas |> Option.iter (fun rc ->
-                            rc.Width <- this.Width
-                            rc.Height <- this.Height
-                        )
-                        canvas |> Option.iter (fun c ->
-                            c.Width <- this.Width
-                            c.Height <- this.Height
-                            c.SetCaptureResult captureResult
-                        )
-
-                        let config = this.ConfigSnapshot
-                        let state = FShot.Core.State.OverlayStateLogic.init captureResult config
-                        overlayState <- Some state
-
-                        canvas |> Option.iter (fun c -> c.SetOverlayState state)
-
-                        this.IsVisible <- true
-                        FShotLog.write "ShowOverlayAsync: showing window"
-                        this.Show()
-                        // Đặt position SAU Show() để Avalonia tuân thủ Manual startup location.
-                        this.Position <- PixelPoint(int bounds.X, int bounds.Y)
-                        this.Focus() |> ignore
-                        this.Activate() |> ignore
-                        this.Topmost <- true
-                        FShotLog.write (sprintf "ShowOverlayAsync: Avalonia position set to %A" this.Position)
-
-                        // Ủy quyền định vị cửa sổ cho IOverlayWindowPositioner (thay cho SetWindowPos Win32).
-                        let handle = this.TryGetPlatformHandle()
-                        if not (isNull handle) then
-                            let scale = captureResult.ScaleFactor.Value
-                            let physicalBounds =
-                                { X = bounds.X * scale
-                                  Y = bounds.Y * scale
-                                  Width = bounds.Width * scale
-                                  Height = bounds.Height * scale }
-                            PlatformRuntime.current().OverlayPositioner.ApplyVirtualBounds(handle.Handle, handle.HandleDescriptor, bounds, physicalBounds)
-                        else
-                            FShotLog.write "ShowOverlayAsync: no platform handle available"
-                    )
-
-                let! _ = uiTask.GetTask() |> Async.AwaitTask
-                ()
+                match resolvedScreenOpt with
+                | Some screen ->
+                    do! this.ShowPreCapturedOverlayAsync(screen, captureResult)
+                | None ->
+                    let fallbackScreen: ScreenInfo =
+                        {
+                          Index = captureResult.ScreenIndex
+                          Name = "VirtualScreen"
+                          IsPrimary = true
+                          VirtualBounds = targetBounds
+                          PhysicalBounds = ScreenInfo.ComputePhysicalBounds targetBounds captureResult.ScaleFactor
+                          ScaleFactor = captureResult.ScaleFactor
+                        }
+                    do! this.ShowPreCapturedOverlayAsync(fallbackScreen, captureResult)
         }
 
     /// Lấy FPS hiện tại từ canvas.

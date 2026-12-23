@@ -18,6 +18,7 @@ open FShot.Platform.Common.Hotkeys
 open FShot.Platform.Common.Tray
 open FShot.Platform.Abstractions.Platform
 open FShot.Platform.Abstractions.Hotkeys
+open FShot.Platform.Abstractions.Screen
 open FShot.Rendering.Skia.Renderers
 open FShot.UI.Cli
 open FShot.UI.SkiaCanvas
@@ -169,21 +170,18 @@ type App() =
                 FShotLog.writeEx "[Tray] Show about window failed" ex
         ) |> ignore
 
-    /// Tạo và hiển thị overlay chụp màn hình.
-    /// `captureBounds` giới hạn overlay trên một màn hình cụ thể; None = toàn Virtual Screen.
-    let showCaptureOverlay (desktop: IClassicDesktopStyleApplicationLifetime) (request: CaptureRequest) (captureBounds: Rect option) =
-        Dispatcher.UIThread.InvokeAsync(fun () ->
-            try
-                // Nếu overlay đã hiển thị thì chỉ focus lại.
-                match currentOverlay with
-                | Some overlay when overlay.IsVisible ->
-                    overlay.Focus() |> ignore
-                    overlay.Activate() |> ignore
-                    FShotLog.write "[Tray] Existing overlay focused"
-                | _ ->
+    /// Tạo và mở `CaptureOverlayWindow` tức thì (0ms) từ `CaptureResult` đã chụp đóng băng.
+    let openPreCapturedOverlay
+        (desktop: IClassicDesktopStyleApplicationLifetime)
+        (screen: ScreenInfo)
+        (captureResult: CaptureResult) =
+        async {
+            let createTask =
+                Dispatcher.UIThread.InvokeAsync(fun () ->
                     let overlay = CaptureOverlayWindow()
                     overlay.ConfigSnapshot <- App.ConfigSnapshot
-                    overlay.CaptureBounds <- captureBounds
+                    overlay.TargetScreen <- Some screen
+                    overlay.CaptureBounds <- Some screen.VirtualBounds
                     desktop.MainWindow <- overlay
                     currentOverlay <- Some overlay
 
@@ -196,24 +194,185 @@ type App() =
                         else
                             desktop.Shutdown()
                     )
+                    overlay
+                )
+            let! overlay = createTask.GetTask() |> Async.AwaitTask
+            do! overlay.ShowPreCapturedOverlayAsync(screen, captureResult)
+            FShotLog.write (sprintf "[App] Pre-captured overlay ready for screen %d (%s)" screen.Index screen.Name)
+        }
 
+    /// Giải phóng sớm tham chiếu buffer khi hủy chọn màn hình.
+    let clearCaptureBuffers (captures: CaptureResult list) =
+        for c in captures do
+            if not (isNull c.Pixels) then
+                Array.Clear(c.Pixels, 0, c.Pixels.Length)
+
+    /// Xác định màn hình đang chứa con trỏ chuột (fallback Primary -> phần tử đầu).
+    let resolveHostScreen (screens: ScreenInfo list) : ScreenInfo =
+        App.Platform.Screens.TryGetScreenAtCursor()
+        |> Option.bind (fun cursorScreen ->
+            screens |> List.tryFind (fun s -> s.Index = cursorScreen.Index))
+        |> Option.orElseWith (fun () -> screens |> List.tryFind (fun s -> s.IsPrimary))
+        |> Option.defaultWith (fun () -> screens.Head)
+
+    /// Tạo và hiển thị overlay chụp màn hình.
+    /// `captureBounds` giới hạn overlay trên một màn hình cụ thể; None = tự điều phối đơn/đa màn hình theo cấu hình.
+    let showCaptureOverlay (desktop: IClassicDesktopStyleApplicationLifetime) (request: CaptureRequest) (captureBounds: Rect option) =
+        Dispatcher.UIThread.InvokeAsync(fun () ->
+            try
+                // Nếu overlay đã hiển thị thì chỉ focus lại.
+                match currentOverlay with
+                | Some overlay when overlay.IsVisible ->
+                    overlay.Focus() |> ignore
+                    overlay.Activate() |> ignore
+                    FShotLog.write "[Tray] Existing overlay focused"
+                | _ ->
                     // 11.10 Freeze-Frame: KHÔNG hiển thị/focus/activate cửa sổ trước khi chụp.
-                    // Cửa sổ overlay chỉ được hiển thị và kích hoạt BÊN TRONG ShowOverlayAsync()
-                    // sau khi ảnh chụp màn hình đã nằm trong bộ nhớ, để menu tạm thời trên
-                    // Taskbar/context menu không bị đóng sập do mất tiêu điểm trước khi chụp.
-
                     async {
                         try
                             if request.DelayMs > 0 then
                                 do! Async.Sleep request.DelayMs
-                            do! overlay.ShowOverlayAsync()
-                            FShotLog.write "[App] Overlay capture completed"
+
+                            let config = App.ConfigSnapshot
+                            let screens = App.Platform.Screens.GetScreens()
+                            let captureService = App.Platform.Capture
+
+                            let handleAbort () =
+                                notificationService |> Option.iter (fun n ->
+                                    n.ShowNotification(CaptureAborted, config.ShowAbortNotification) |> ignore)
+                                if not App.IsDaemon then
+                                    Dispatcher.UIThread.Post(fun () -> desktop.Shutdown())
+
+                            let handlePermissionDenied () =
+                                if OperatingSystem.IsMacOS() then
+                                    Dispatcher.UIThread.Post(fun () ->
+                                        try
+                                            let guide = PermissionGuideWindow()
+                                            if not App.IsDaemon then
+                                                guide.Closed.Add(fun _ -> desktop.Shutdown())
+                                            guide.Show()
+                                            guide.Activate() |> ignore
+                                        with ex ->
+                                            FShotLog.writeEx "[App] Failed to show PermissionGuideWindow" ex
+                                    )
+                                else
+                                    handleAbort ()
+
+                            let captureAndShowScreen (screen: ScreenInfo) =
+                                async {
+                                    let! capOpt = captureService.CaptureScreenAsync screen.Index
+                                    match capOpt with
+                                    | Ok captureResult ->
+                                        do! openPreCapturedOverlay desktop screen captureResult
+                                    | Error CaptureError.UserCancelled ->
+                                        FShotLog.write "[App] Screen capture cancelled by user"
+                                        handleAbort ()
+                                    | Error CaptureError.PermissionDenied ->
+                                        FShotLog.write (sprintf "[App] Screen capture permission denied for screen %d" screen.Index)
+                                        handlePermissionDenied ()
+                                    | Error err ->
+                                        FShotLog.write (sprintf "[App] Screen capture failed for screen %d: %A" screen.Index err)
+                                }
+
+                            match captureBounds with
+                            | Some bounds ->
+                                match screens |> List.tryFind (fun s ->
+                                    abs (s.VirtualBounds.X - bounds.X) < 0.001 &&
+                                    abs (s.VirtualBounds.Y - bounds.Y) < 0.001) with
+                                | Some screen ->
+                                    do! captureAndShowScreen screen
+                                | None ->
+                                    // Fallback sang luồng ShowOverlayAsync truyền thống khi không khớp màn hình đơn.
+                                    let createTask =
+                                        Dispatcher.UIThread.InvokeAsync(fun () ->
+                                            let overlay = CaptureOverlayWindow()
+                                            overlay.ConfigSnapshot <- config
+                                            overlay.CaptureBounds <- Some bounds
+                                            desktop.MainWindow <- overlay
+                                            currentOverlay <- Some overlay
+                                            overlay.Closed.Add(fun _ ->
+                                                FShotLog.write "[App] Overlay closed"
+                                                currentOverlay <- None
+                                                if App.IsDaemon then
+                                                    desktop.MainWindow <- null
+                                                else
+                                                    desktop.Shutdown()
+                                            )
+                                            overlay
+                                        )
+                                    let! overlay = createTask.GetTask() |> Async.AwaitTask
+                                    do! overlay.ShowOverlayAsync()
+                            | None ->
+                                match screens with
+                                | [] ->
+                                    FShotLog.write "[App] No active screens found for capture"
+                                | [ singleScreen ] ->
+                                    FShotLog.write (sprintf "[App] Single screen (%d): opening overlay directly" singleScreen.Index)
+                                    do! captureAndShowScreen singleScreen
+                                | multiScreens ->
+                                    let mode =
+                                        if String.IsNullOrWhiteSpace config.MultiMonitorCaptureMode then "ask"
+                                        else config.MultiMonitorCaptureMode.Trim().ToLowerInvariant()
+                                    if mode = "cursor" then
+                                        let target = resolveHostScreen multiScreens
+                                        FShotLog.write (sprintf "[App] Multi-monitor mode=cursor -> screen %d (%s)" target.Index target.Name)
+                                        do! captureAndShowScreen target
+                                    else
+                                        FShotLog.write (sprintf "[App] Multi-monitor mode=ask -> capturing all %d screens before picker" multiScreens.Length)
+                                        let! allOpt = captureService.CaptureAllScreensAsync()
+                                        match allOpt with
+                                        | Error CaptureError.UserCancelled ->
+                                            FShotLog.write "[App] CaptureAllScreens cancelled by user"
+                                            handleAbort ()
+                                        | Error CaptureError.PermissionDenied ->
+                                            FShotLog.write "[App] CaptureAllScreens permission denied"
+                                            handlePermissionDenied ()
+                                        | Error err ->
+                                            FShotLog.write (sprintf "[App] CaptureAllScreens failed: %A; falling back to cursor screen" err)
+                                            let target = resolveHostScreen multiScreens
+                                            do! captureAndShowScreen target
+                                        | Ok captures ->
+                                            let paired =
+                                                multiScreens
+                                                |> List.choose (fun s ->
+                                                    captures
+                                                    |> List.tryFind (fun c -> c.ScreenIndex = s.Index)
+                                                    |> Option.map (fun c -> s, c))
+
+                                            match paired with
+                                            | [] ->
+                                                clearCaptureBuffers captures
+                                                FShotLog.write "[App] CaptureAllScreens returned no matching screens"
+                                            | [ (singleS, singleC) ] ->
+                                                do! openPreCapturedOverlay desktop singleS singleC
+                                            | _ ->
+                                                let hostScreen = resolveHostScreen (paired |> List.map fst)
+                                                let! pickerTask =
+                                                    Dispatcher.UIThread.InvokeAsync(fun () ->
+                                                        let picker = ScreenPickerWindow()
+                                                        desktop.MainWindow <- picker
+                                                        picker
+                                                    ).GetTask() |> Async.AwaitTask
+
+                                                let! outcome = pickerTask.ShowPickerAsync(paired, hostScreen, config)
+                                                match outcome with
+                                                | ScreenSelected (chosenScreen, chosenCapture) ->
+                                                    let unused =
+                                                        captures |> List.filter (fun c -> c.ScreenIndex <> chosenScreen.Index)
+                                                    clearCaptureBuffers unused
+                                                    do! openPreCapturedOverlay desktop chosenScreen chosenCapture
+                                                | Cancelled ->
+                                                    clearCaptureBuffers captures
+                                                    FShotLog.write "[App] Screen picker cancelled by user"
+                                                    if App.IsDaemon then
+                                                        desktop.MainWindow <- null
+                                                    handleAbort ()
                         with ex ->
                             FShotLog.writeEx "[App] Overlay capture failed" ex
                     }
                     |> Async.Start
 
-                    FShotLog.write "[App] Capture overlay created"
+                    FShotLog.write "[App] Capture orchestration started"
             with ex ->
                 FShotLog.writeEx "[Tray] Show capture overlay failed" ex
         ) |> ignore

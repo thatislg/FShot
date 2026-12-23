@@ -28,6 +28,7 @@ module FakePlatformServices =
                     Name = "DISPLAY1"
                     IsPrimary = true
                     VirtualBounds = { X = 0.0; Y = 0.0; Width = 1920.0; Height = 1080.0 }
+                    PhysicalBounds = { X = 0.0; Y = 0.0; Width = 1920.0; Height = 1080.0 }
                     ScaleFactor = ScaleFactor.Create 1.0
                   }
                 ]

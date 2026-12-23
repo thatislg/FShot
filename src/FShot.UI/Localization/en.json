@@ -71,7 +71,10 @@
       "copyPathAfterSaveOn": "Copy file path after saving",
       "copyPathAfterSaveOff": "Don't copy file path after saving",
       "undoLimit": "Undo/Redo history limit",
-      "undoStepsSuffix": " steps"
+      "undoStepsSuffix": " steps",
+      "multiMonitorMode": "Multi-monitor interactive capture",
+      "multiMonitorAsk": "Ask which monitor to capture (with preview)",
+      "multiMonitorCursor": "Automatically capture monitor under cursor"
     },
     "appearance": {
       "uiColor": "Main accent color",
@@ -148,6 +151,21 @@
   "screen": {
     "none": "(no monitor detected)",
     "item": "Monitor {0}: {1}"
+  },
+  "macPermission": {
+    "title": "Screen Recording permission required",
+    "message": "F-Shot needs Screen Recording permission in System Settings to capture your screen. After enabling it, please quit and reopen F-Shot.",
+    "updateHint": "Tip when updating an unsigned test build: if enabling the toggle still fails, remove the old F-Shot entry with the − button in System Settings, or run this Terminal command and grant permission again:",
+    "openSettings": "Open System Settings",
+    "copyResetCmd": "Copy command",
+    "copied": "Reset command copied to clipboard."
+  },
+  "picker": {
+    "title": "Choose a monitor to capture",
+    "subtitle": "Click or press 1–{0} · Enter to confirm · Esc to cancel",
+    "primaryBadge": "Primary",
+    "cursorBadge": "Cursor here",
+    "resolutionFormat": "{0} × {1} · {2}%"
   },
   "notify": {
     "default": "Notification",

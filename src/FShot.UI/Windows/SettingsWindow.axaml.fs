@@ -76,6 +76,11 @@ type SettingsWindow() as this =
           ("en", "English")
           ("ja", "日本語") ]
 
+    /// Các lựa chọn hành vi khi chụp tương tác trên nhiều màn hình.
+    member private this.MultiMonitorModeItems() =
+        [ ("ask", Localizer.get "settings.general.multiMonitorAsk")
+          ("cursor", Localizer.get "settings.general.multiMonitorCursor") ]
+
     /// Vẽ lại các chữ đặt từ code khi đổi ngôn ngữ (chữ trong XAML đã tự đổi).
     member private this.RefreshCodeTexts() =
         for refresh in sliderLabelRefreshers.Values do
@@ -86,6 +91,16 @@ type SettingsWindow() as this =
                 match item with
                 | :? ComboBoxItem as comboItem when string comboItem.Tag = "auto" ->
                     comboItem.Content <- Localizer.get "settings.appearance.languageAuto"
+                | _ -> ()
+        let mmCombo = this.Combo("MultiMonitorModeCombo")
+        if not (isNull mmCombo) then
+            for item in mmCombo.Items do
+                match item with
+                | :? ComboBoxItem as comboItem ->
+                    match string comboItem.Tag with
+                    | "ask" -> comboItem.Content <- Localizer.get "settings.general.multiMonitorAsk"
+                    | "cursor" -> comboItem.Content <- Localizer.get "settings.general.multiMonitorCursor"
+                    | _ -> ()
                 | _ -> ()
 
     member private this.SliderValue(name: string) =
@@ -125,6 +140,7 @@ type SettingsWindow() as this =
         this.SetToggle "SavePathFixedToggle" c.SavePathFixed
         (this.FindControl<FileNameEditor>("FileNameEditorControl")).Pattern <- c.FilenamePattern
         this.SetComboItems "ExtensionCombo" [ ("png", "PNG"); ("jpg", "JPG") ] c.SaveAsFileExtension
+        this.SetComboItems "MultiMonitorModeCombo" (this.MultiMonitorModeItems()) c.MultiMonitorCaptureMode
         this.SetSlider "JpegQualitySlider" "JpegQualityLabel" (float c.JpegQuality) (fun () -> "%")
         this.SetToggle "StartupToggle" c.StartupLaunch
         this.SetToggle "TrayIconToggle" (not c.DisabledTrayIcon)
@@ -178,6 +194,7 @@ type SettingsWindow() as this =
                 FilenamePattern = filenamePattern
                 SavePathFixed = this.ToggleValue "SavePathFixedToggle"
                 SaveAsFileExtension = this.ComboValue "ExtensionCombo"
+                MultiMonitorCaptureMode = this.ComboValue "MultiMonitorModeCombo"
                 JpegQuality = int (this.SliderValue "JpegQualitySlider")
                 StartupLaunch = this.ToggleValue "StartupToggle"
                 DisabledTrayIcon = not (this.ToggleValue "TrayIconToggle")

@@ -49,7 +49,8 @@ type MacOverlayWindowPositioner
     let runApply =
         defaultArg applyNative MacNative.configureOverlayWindow
 
-    let readCursor =
+    // Giữ tham số getCursorPosition để tương thích chữ ký constructor.
+    let _readCursor =
         defaultArg getCursorPosition MacNative.getCursorPosition
 
     interface IOverlayWindowPositioner with
@@ -66,5 +67,6 @@ type MacOverlayWindowPositioner
                     | _ -> logicalBounds.Height
 
                 let frame = MacOverlayWindowHelpers.computeOverlayFrame primaryHeight logicalBounds
-                let makeKey = MacOverlayWindowHelpers.shouldMakeKey (readCursor ()) logicalBounds
-                runApply handle frame.X frame.Y frame.Width frame.Height makeKey |> ignore
+                // Overlay đơn màn hình đích luôn nhận keyboard focus (`makeKey = true`),
+                // kể cả khi chuột đang ở màn hình khác lúc người dùng chọn từ ScreenPickerWindow.
+                runApply handle frame.X frame.Y frame.Width frame.Height true |> ignore

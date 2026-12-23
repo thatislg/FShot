@@ -61,6 +61,9 @@ type ConfigSnapshot = {
     /// Ngôn ngữ giao diện: "auto" | "vi" | "en" | "ja" (dùng cho tooltip toolbar).
     /// Xem 11_11_ToolbarHoverAndShortcutHint.md, mục 6.7.
     UiLanguage: string
+
+    /// Chế độ chọn màn hình khi có >= 2 màn hình: "ask" (hiện popup chọn) | "cursor" (chụp màn có chuột).
+    MultiMonitorCaptureMode: string
 } with
     /// Cấu hình mặc định cho MVP.
     static member Default = {
@@ -81,6 +84,7 @@ type ConfigSnapshot = {
         ContrastUiColor = { R = 15uy; G = 23uy; B = 42uy; A = 255uy } // #0F172A
         ContrastOpacity = 190uy
         UiLanguage = "auto"
+        MultiMonitorCaptureMode = "ask"
     }
 
 /// Hành động toàn cục có thể gán phím nóng (FR-SH-028–FR-SH-030).
@@ -130,6 +134,15 @@ module private ConfigDefaults =
     let defaultContrastUiColor = "#0F172A"
     let defaultCaptureBackend = "Auto"
     let defaultUiLanguage = "auto"
+    let defaultMultiMonitorCaptureMode = "ask"
+
+    /// Chuẩn hóa chế độ chụp đa màn hình ("ask" | "cursor").
+    let normalizeMultiMonitorCaptureMode (input: string) : string =
+        if String.IsNullOrWhiteSpace input then defaultMultiMonitorCaptureMode
+        else
+            match input.Trim().ToLowerInvariant() with
+            | "cursor" -> "cursor"
+            | _ -> defaultMultiMonitorCaptureMode
 
     /// Chuẩn hóa chuỗi hex; trả về fallback nếu không hợp lệ.
     let normalizeHex (input: string) (fallback: string) : string =
@@ -249,6 +262,9 @@ type AppConfig = {
 
     /// Kích thước Marker (FR-CFG-206).
     DrawMarkerSize: float
+
+    /// Chế độ chọn màn hình khi có >= 2 màn hình: "ask" | "cursor".
+    MultiMonitorCaptureMode: string
 } with
     /// Cấu hình mặc định của ứng dụng.
     static member Default = {
@@ -286,6 +302,7 @@ type AppConfig = {
         DrawPixelateSize = 10
         DrawRectangleRadius = 0.0
         DrawMarkerSize = 10.0
+        MultiMonitorCaptureMode = ConfigDefaults.defaultMultiMonitorCaptureMode
     }
 
     /// Làm sạch và chuẩn hóa dữ liệu, đảm bảo không có giá trị null hoặc không hợp lệ.
@@ -381,6 +398,7 @@ type AppConfig = {
             DrawPixelateSize = ConfigDefaults.clampInt 4 32 this.DrawPixelateSize
             DrawRectangleRadius = ConfigDefaults.clampFloat 0.0 40.0 0.0 this.DrawRectangleRadius
             DrawMarkerSize = ConfigDefaults.clampFloat 1.0 100.0 10.0 this.DrawMarkerSize
+            MultiMonitorCaptureMode = ConfigDefaults.normalizeMultiMonitorCaptureMode this.MultiMonitorCaptureMode
         }
 
     /// Chuyển đổi AppConfig sang ConfigSnapshot dùng cho OverlayState.
@@ -451,6 +469,7 @@ type AppConfig = {
             ContrastUiColor = contrastUiColor
             ContrastOpacity = norm.ContrastOpacity
             UiLanguage = norm.UiLanguage
+            MultiMonitorCaptureMode = norm.MultiMonitorCaptureMode
         }
 
     /// Tạo AppConfig từ ConfigSnapshot.
@@ -508,6 +527,7 @@ type AppConfig = {
         DrawPixelateSize = 10
         DrawRectangleRadius = 0.0
         DrawMarkerSize = 10.0
+        MultiMonitorCaptureMode = snapshot.MultiMonitorCaptureMode
     }
 
 /// Custom JSON Converter cho AppConfig để đảm bảo tương thích mọi định dạng,
@@ -633,6 +653,7 @@ and AppConfigJsonConverter() =
             DrawPixelateSize = getInt "drawPixelateSize" def.DrawPixelateSize
             DrawRectangleRadius = getFloat "drawRectangleRadius" def.DrawRectangleRadius
             DrawMarkerSize = getFloat "drawMarkerSize" def.DrawMarkerSize
+            MultiMonitorCaptureMode = getString "multiMonitorCaptureMode" def.MultiMonitorCaptureMode
         }.Normalized()
 
     override _.Write(writer: Utf8JsonWriter, value: AppConfig, _options: JsonSerializerOptions) =
@@ -685,6 +706,7 @@ and AppConfigJsonConverter() =
         writer.WriteNumber("drawPixelateSize", norm.DrawPixelateSize)
         writer.WriteNumber("drawRectangleRadius", norm.DrawRectangleRadius)
         writer.WriteNumber("drawMarkerSize", norm.DrawMarkerSize)
+        writer.WriteString("multiMonitorCaptureMode", norm.MultiMonitorCaptureMode)
         writer.WriteEndObject()
 
 /// Các tiện ích tuần tự hóa JSON cho cấu hình FShot.

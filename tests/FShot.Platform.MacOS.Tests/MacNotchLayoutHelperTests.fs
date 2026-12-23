@@ -17,6 +17,7 @@ module MacNotchLayoutHelperTests =
               Name = "Built-in Retina Display"
               IsPrimary = true
               VirtualBounds = bounds
+              PhysicalBounds = ScreenInfo.ComputePhysicalBounds bounds (ScaleFactor.Create 2.0)
               ScaleFactor = ScaleFactor.Create 2.0
             }
           DisplayId = 1u

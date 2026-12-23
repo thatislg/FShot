@@ -25,6 +25,7 @@ module MacCaptureServiceTests =
               Name = "Test Display"
               IsPrimary = true
               VirtualBounds = bounds
+              PhysicalBounds = ScreenInfo.ComputePhysicalBounds bounds (ScaleFactor.Create 1.0)
               ScaleFactor = ScaleFactor.Create 1.0
             }
           DisplayId = 1u
@@ -191,3 +192,71 @@ module MacCaptureServiceTests =
             Assert.Equal(255uy, composite.Pixels.[rightOff])
             Assert.Equal(0uy, composite.Pixels.[rightOff + 2])
             Assert.Equal(255uy, composite.Pixels.[rightOff + 3])
+
+    [<Fact>]
+    let ``CaptureDisplay calibrates ScaleFactor from actual output width on retry`` () =
+        let bounds = { X = 0.0; Y = 0.0; Width = 10.0; Height = 6.0 }
+        let detail =
+            {
+              Info =
+                {
+                  Index = 1
+                  Name = "Scaled Display"
+                  IsPrimary = false
+                  VirtualBounds = bounds
+                  PhysicalBounds = ScreenInfo.ComputePhysicalBounds bounds (ScaleFactor.Create 1.0)
+                  ScaleFactor = ScaleFactor.Create 1.0
+                }
+              DisplayId = 2u
+              SafeAreaInsetTop = 0.0
+              VisibleBounds = bounds
+            }
+
+        let mutable calls = 0
+        let screens = MacScreenEnumerator()
+        let service =
+            MacCaptureService(
+                screens,
+                hasScreenRecordingPermission = (fun () -> true),
+                hasGuiSession = (fun () -> true),
+                captureSck = (fun _ _ _ _ _ ->
+                    calls <- calls + 1
+                    if calls = 1 then
+                        (MacNative.CaptureErrBufferTooSmall, 15, 9, 60)
+                    else
+                        (MacNative.CaptureOk, 15, 9, 60))
+            )
+
+        match service.CaptureDisplay(detail) with
+        | Error err -> Assert.Fail(sprintf "Expected Ok after retry, got %A" err)
+        | Ok res ->
+            Assert.Equal(2, calls)
+            Assert.Equal(15, res.Width)
+            Assert.Equal(9, res.Height)
+            Assert.Equal(1.5, res.ScaleFactor.Value, 6)
+
+    [<Fact>]
+    let ``CaptureAllScreensAsync returns CaptureApiNotAvailable when headless`` () =
+        let screens = MacScreenEnumerator()
+        let service =
+            MacCaptureService(
+                screens,
+                hasScreenRecordingPermission = (fun () -> true),
+                hasGuiSession = (fun () -> false)
+            ) :> ICaptureService
+
+        let result = service.CaptureAllScreensAsync() |> Async.RunSynchronously
+        Assert.Equal(Error CaptureError.CaptureApiNotAvailable, result)
+
+    [<Fact>]
+    let ``CaptureAllScreensAsync returns PermissionDenied when TCC access is missing`` () =
+        let screens = MacScreenEnumerator()
+        let service =
+            MacCaptureService(
+                screens,
+                hasScreenRecordingPermission = (fun () -> false),
+                hasGuiSession = (fun () -> true)
+            ) :> ICaptureService
+
+        let result = service.CaptureAllScreensAsync() |> Async.RunSynchronously
+        Assert.Equal(Error CaptureError.PermissionDenied, result)

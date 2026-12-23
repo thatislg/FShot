@@ -72,6 +72,7 @@ let ``ConfigStore saveConfigTo va loadConfigFrom doc ghi dung du lieu`` () =
             DrawPixelateSize = 12
             DrawRectangleRadius = 5.0
             DrawMarkerSize = 12.0
+            MultiMonitorCaptureMode = "ask"
         }
 
         ConfigStore.saveConfigTo testConfigFile customConfig

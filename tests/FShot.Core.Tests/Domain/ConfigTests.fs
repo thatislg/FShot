@@ -47,6 +47,7 @@ let ``ConfigSnapshot tùy chỉnh lưu đúng giá trị`` () =
         ContrastUiColor = Color.Black
         ContrastOpacity = 128uy
         UiLanguage = "auto"
+        MultiMonitorCaptureMode = "ask"
     }
     Assert.Equal(LineTool, config.DefaultTool)
     Assert.Equal(Color.Blue, config.DefaultColor)
@@ -91,6 +92,7 @@ let ``ConfigSnapshot khởi tạo OverlayState tạo đúng CurrentStyle`` () =
         ContrastUiColor = Color.Black
         ContrastOpacity = 200uy
         UiLanguage = "auto"
+        MultiMonitorCaptureMode = "ask"
     }
     let state = FShot.Core.State.OverlayStateLogic.init capture config
     Assert.Equal(ArrowTool, state.CurrentTool)
@@ -148,6 +150,7 @@ let ``AppConfig ToSnapshot chuyển đổi đúng`` () =
         DrawPixelateSize = 10
         DrawRectangleRadius = 0.0
         DrawMarkerSize = 10.0
+        MultiMonitorCaptureMode = "ask"
     }
     let snapshot = appConfig.ToSnapshot()
     Assert.Equal(ArrowTool, snapshot.DefaultTool)
@@ -244,6 +247,7 @@ let ``AppConfig Normalized làm sạch dữ liệu bất thường`` () =
         DrawPixelateSize = 999
         DrawRectangleRadius = -10.0
         DrawMarkerSize = 0.0
+        MultiMonitorCaptureMode = "invalid"
     }
     let clean = dirty.Normalized()
     Assert.Equal("", clean.SavePath)
@@ -292,6 +296,7 @@ let ``ConfigJson serialize tạo chuỗi JSON đúng định dạng`` () =
         DrawPixelateSize = 10
         DrawRectangleRadius = 0.0
         DrawMarkerSize = 10.0
+        MultiMonitorCaptureMode = "cursor"
     }
     let json = ConfigJson.serialize cfg
     Assert.Contains("\"savePath\": \"C:\\\\Captures\"", json)
@@ -375,3 +380,32 @@ let ``FromSnapshot giữ UiLanguage`` () =
     let appCfg = AppConfig.FromSnapshot(snapshot)
     Assert.Equal("en", appCfg.UiLanguage)
     Assert.Equal("en", appCfg.ToSnapshot().UiLanguage)
+
+/// Deserialize JSON cũ không có trường multiMonitorCaptureMode mặc định về "ask".
+[<Fact>]
+let ``ConfigJson deserialize JSON cũ thiếu multiMonitorCaptureMode mặc định ask`` () =
+    let json = """{ "savePath": "C:\\Captures", "uiLanguage": "vi" }"""
+    let cfg = ConfigJson.deserializeOrDefault json
+    Assert.Equal("ask", cfg.MultiMonitorCaptureMode)
+    Assert.Equal("ask", cfg.ToSnapshot().MultiMonitorCaptureMode)
+
+/// Deserialize JSON có multiMonitorCaptureMode = "cursor" (không phân biệt hoa thường / khoảng trắng).
+[<Theory>]
+[<InlineData("cursor", "cursor")>]
+[<InlineData("  CURSOR ", "cursor")>]
+[<InlineData("ask", "ask")>]
+[<InlineData("unknown_mode", "ask")>]
+[<InlineData("", "ask")>]
+let ``ConfigJson deserialize chuẩn hóa multiMonitorCaptureMode`` (rawValue: string, expected: string) =
+    let json = sprintf """{ "multiMonitorCaptureMode": "%s" }""" rawValue
+    let cfg = ConfigJson.deserializeOrDefault json
+    Assert.Equal(expected, cfg.MultiMonitorCaptureMode)
+    Assert.Equal(expected, cfg.ToSnapshot().MultiMonitorCaptureMode)
+
+/// FromSnapshot và ToSnapshot giữ nguyên MultiMonitorCaptureMode hai chiều.
+[<Fact>]
+let ``FromSnapshot giữ MultiMonitorCaptureMode`` () =
+    let snapshot = { ConfigSnapshot.Default with MultiMonitorCaptureMode = "cursor" }
+    let appCfg = AppConfig.FromSnapshot(snapshot)
+    Assert.Equal("cursor", appCfg.MultiMonitorCaptureMode)
+    Assert.Equal("cursor", appCfg.ToSnapshot().MultiMonitorCaptureMode)
