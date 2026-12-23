@@ -95,3 +95,7 @@ packaging/linux/appimage/*.AppImage
 packaging/linux/appimage/.build/
 packaging/linux/deb/*.deb
 packaging/linux/deb/.build/
+
+# F-Shot macOS packaging build artifacts & Finder metadata
+packaging/macos/out/
+.DS_Store
