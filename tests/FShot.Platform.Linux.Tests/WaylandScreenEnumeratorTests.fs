@@ -58,12 +58,15 @@ let ``WaylandScreenEnumerator quy đổi đúng tọa độ physical sang logica
 let ``WaylandScreenEnumerator tự động fallback khi Avalonia chưa khởi tạo (Headless CLI)`` () =
     let fbScreens =
         [
+          let vb = { X = 0.0; Y = 0.0; Width = 2560.0; Height = 1440.0 }
+          let sf = ScaleFactor.Create 1.25
           {
             Index = 0
             Name = "DP-1"
             IsPrimary = true
-            VirtualBounds = { X = 0.0; Y = 0.0; Width = 2560.0; Height = 1440.0 }
-            ScaleFactor = ScaleFactor.Create 1.25
+            VirtualBounds = vb
+            PhysicalBounds = ScreenInfo.ComputePhysicalBounds vb sf
+            ScaleFactor = sf
           }
         ]
     let fallback = FakeFallbackEnumerator(fbScreens, Some 0) :> IScreenEnumerator
@@ -108,12 +111,15 @@ let ``buildVirtualCaptureResult không báo SurfaceIsEmpty khi screens rỗng v�
     // 2. Khi màn hình KDE Wayland đặt scale 150% (logical 1920x1200, physical 2880x1800): ScaleFactor phải là 1.5
     let hiDpiScreens =
         [
+          let vb = { X = 0.0; Y = 0.0; Width = 1920.0; Height = 1200.0 }
+          let sf = ScaleFactor.Create 1.5
           {
             Index = 0
             Name = "eDP-1"
             IsPrimary = true
-            VirtualBounds = { X = 0.0; Y = 0.0; Width = 1920.0; Height = 1200.0 }
-            ScaleFactor = ScaleFactor.Create 1.5
+            VirtualBounds = vb
+            PhysicalBounds = ScreenInfo.ComputePhysicalBounds vb sf
+            ScaleFactor = sf
           }
         ]
     match WaylandPortalBitmap.buildVirtualCaptureResult hiDpiScreens px 2880 1800 with
@@ -139,8 +145,8 @@ let ``cropScreenCaptureResult cắt đúng pixel offset của màn hình thứ h
 
     let screens =
         [
-          { Index = 0; Name = "DP-1"; IsPrimary = true; VirtualBounds = { X = 0.0; Y = 0.0; Width = 2.0; Height = 2.0 }; ScaleFactor = ScaleFactor.Create 1.0 }
-          { Index = 1; Name = "DP-2"; IsPrimary = false; VirtualBounds = { X = 2.0; Y = 0.0; Width = 2.0; Height = 2.0 }; ScaleFactor = ScaleFactor.Create 1.0 }
+          { Index = 0; Name = "DP-1"; IsPrimary = true; VirtualBounds = { X = 0.0; Y = 0.0; Width = 2.0; Height = 2.0 }; PhysicalBounds = { X = 0.0; Y = 0.0; Width = 2.0; Height = 2.0 }; ScaleFactor = ScaleFactor.Create 1.0 }
+          { Index = 1; Name = "DP-2"; IsPrimary = false; VirtualBounds = { X = 2.0; Y = 0.0; Width = 2.0; Height = 2.0 }; PhysicalBounds = { X = 2.0; Y = 0.0; Width = 2.0; Height = 2.0 }; ScaleFactor = ScaleFactor.Create 1.0 }
         ]
     let fullRes =
         {

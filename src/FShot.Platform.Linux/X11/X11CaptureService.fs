@@ -157,3 +157,22 @@ type X11CaptureService(screens: FShot.Platform.Abstractions.Screen.IScreenEnumer
                     let h = int (Math.Round bounds.Height)
                     return captureRect 0 0 w h bounds scale 0
             }
+
+        member this.CaptureAllScreensAsync() =
+            async {
+                let allScreens = screens.GetScreens()
+                if List.isEmpty allScreens then
+                    return Error CaptureError.CaptureApiNotAvailable
+                else
+                    let results = ResizeArray<CaptureResult>()
+                    let mutable firstErr: CaptureError option = None
+                    for s in allScreens do
+                        if firstErr.IsNone then
+                            let! res = (this :> ICaptureService).CaptureScreenAsync s.Index
+                            match res with
+                            | Ok r -> results.Add(r)
+                            | Error e -> firstErr <- Some e
+                    match firstErr with
+                    | Some e -> return Error e
+                    | None -> return Ok (Seq.toList results)
+            }

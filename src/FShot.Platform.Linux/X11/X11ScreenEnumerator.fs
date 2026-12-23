@@ -110,17 +110,25 @@ type X11ScreenEnumerator() =
                                 let atomName = NativeX11.XGetAtomName(display, info.Name)
                                 if atomName = IntPtr.Zero then sprintf "Monitor %d" (i + 1)
                                 else Marshal.PtrToStringAnsi(atomName)
+                            let physBounds =
+                                {
+                                  X = float info.X
+                                  Y = float info.Y
+                                  Width = float info.Width
+                                  Height = float info.Height
+                                }
                             {
                               Index = i
                               Name = name
                               IsPrimary = info.Primary <> 0
                               VirtualBounds =
                                 {
-                                  X = float info.X / scale.Value
-                                  Y = float info.Y / scale.Value
-                                  Width = float info.Width / scale.Value
-                                  Height = float info.Height / scale.Value
+                                  X = physBounds.X / scale.Value
+                                  Y = physBounds.Y / scale.Value
+                                  Width = physBounds.Width / scale.Value
+                                  Height = physBounds.Height / scale.Value
                                 }
+                              PhysicalBounds = physBounds
                               ScaleFactor = scale
                             }
                     ]

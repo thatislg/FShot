@@ -99,6 +99,13 @@ type WaylandScreenEnumerator(?queryAvaloniaScreens: unit -> AvaloniaScreenSnapsh
 
     let toScreenInfo (index: int) (snap: AvaloniaScreenSnapshot) : ScreenInfo =
         let scale = if snap.Scaling > 0.0 then snap.Scaling else 1.0
+        let physBounds =
+            {
+              X = float snap.BoundsX
+              Y = float snap.BoundsY
+              Width = float snap.BoundsWidth
+              Height = float snap.BoundsHeight
+            }
         {
           Index = index
           Name =
@@ -109,11 +116,12 @@ type WaylandScreenEnumerator(?queryAvaloniaScreens: unit -> AvaloniaScreenSnapsh
           IsPrimary = snap.IsPrimary
           VirtualBounds =
             {
-              X = float snap.BoundsX / scale
-              Y = float snap.BoundsY / scale
-              Width = float snap.BoundsWidth / scale
-              Height = float snap.BoundsHeight / scale
+              X = physBounds.X / scale
+              Y = physBounds.Y / scale
+              Width = physBounds.Width / scale
+              Height = physBounds.Height / scale
             }
+          PhysicalBounds = physBounds
           ScaleFactor = ScaleFactor.Create scale
         }
 

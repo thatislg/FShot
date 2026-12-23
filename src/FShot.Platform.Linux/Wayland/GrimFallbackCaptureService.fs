@@ -131,3 +131,22 @@ type GrimFallbackCaptureService(screens: IScreenEnumerator) =
                 else
                     return capture [ "-t"; "ppm"; "-" ] bounds (ScaleFactor.Create 1.0) 0
             }
+
+        member this.CaptureAllScreensAsync() =
+            async {
+                let allScreens = screens.GetScreens()
+                if List.isEmpty allScreens then
+                    return Error CaptureError.SurfaceIsEmpty
+                else
+                    let results = ResizeArray<CaptureResult>()
+                    let mutable firstErr: CaptureError option = None
+                    for s in allScreens do
+                        if firstErr.IsNone then
+                            let! res = (this :> ICaptureService).CaptureScreenAsync s.Index
+                            match res with
+                            | Ok r -> results.Add(r)
+                            | Error e -> firstErr <- Some e
+                    match firstErr with
+                    | Some e -> return Error e
+                    | None -> return Ok (Seq.toList results)
+            }

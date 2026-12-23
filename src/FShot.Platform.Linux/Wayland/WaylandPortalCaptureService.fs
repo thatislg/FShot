@@ -158,3 +158,24 @@ type WaylandPortalCaptureService(screens: IScreenEnumerator, connection: DBusCon
 
         member _.CaptureVirtualScreenAsync() =
             async { return captureVirtual () }
+
+        member _.CaptureAllScreensAsync() =
+            async {
+                match captureVirtual () with
+                | Error e -> return Error e
+                | Ok full ->
+                    let currentScreens = screens.GetScreens()
+                    if List.isEmpty currentScreens then
+                        return Ok [ full ]
+                    else
+                        let results = ResizeArray<CaptureResult>()
+                        let mutable firstErr: CaptureError option = None
+                        for s in currentScreens do
+                            if firstErr.IsNone then
+                                match WaylandPortalBitmap.cropScreenCaptureResult full currentScreens s.Index with
+                                | Ok r -> results.Add(r)
+                                | Error e -> firstErr <- Some e
+                        match firstErr with
+                        | Some e -> return Error e
+                        | None -> return Ok (Seq.toList results)
+            }

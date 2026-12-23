@@ -6,12 +6,15 @@ open FShot.Platform.Linux.Wayland
 open Xunit
 
 let private screen (index: int) (name: string) (primary: bool) (x: float) (y: float) (w: float) (h: float) (scale: float) =
+    let vb = { X = x; Y = y; Width = w; Height = h }
+    let sf = ScaleFactor.Create scale
     {
       Index = index
       Name = name
       IsPrimary = primary
-      VirtualBounds = { X = x; Y = y; Width = w; Height = h }
-      ScaleFactor = ScaleFactor.Create scale
+      VirtualBounds = vb
+      PhysicalBounds = ScreenInfo.ComputePhysicalBounds vb sf
+      ScaleFactor = sf
     }
 
 [<Fact>]
