@@ -35,9 +35,9 @@ type CompositeCaptureService() =
 
     /// Thực thi WGC, tự động chuyển sang GDI khi không hỗ trợ hoặc thất bại.
     let tryCapture
-        (wgcFn: unit -> Async<Result<CaptureResult, CaptureError>>)
-        (gdiFn: unit -> Async<Result<CaptureResult, CaptureError>>)
-        : Async<Result<CaptureResult, CaptureError>> =
+        (wgcFn: unit -> Async<Result<'T, CaptureError>>)
+        (gdiFn: unit -> Async<Result<'T, CaptureError>>)
+        : Async<Result<'T, CaptureError>> =
         async {
             let backend =
                 if CompositeCaptureService.ForceGdi then
@@ -94,3 +94,8 @@ type CompositeCaptureService() =
             tryCapture
                 (fun () -> wgcService.CaptureVirtualScreenAsync())
                 (fun () -> gdiService.CaptureVirtualScreenAsync())
+
+        member _.CaptureAllScreensAsync() =
+            tryCapture
+                (fun () -> wgcService.CaptureAllScreensAsync())
+                (fun () -> gdiService.CaptureAllScreensAsync())

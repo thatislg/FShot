@@ -161,11 +161,11 @@ type WindowsCaptureService() =
                 match ScreenEnumeration.getScreenByIndex screenIndex with
                 | Some screen ->
                     let b = screen.VirtualBounds
-                    let s = screen.ScaleFactor.Value
-                    let x = int (Math.Round(b.X * s))
-                    let y = int (Math.Round(b.Y * s))
-                    let w = int (Math.Round(b.Width * s))
-                    let h = int (Math.Round(b.Height * s))
+                    let p = screen.PhysicalBounds
+                    let x = int (Math.Round p.X)
+                    let y = int (Math.Round p.Y)
+                    let w = int (Math.Round p.Width)
+                    let h = int (Math.Round p.Height)
                     return captureRect x y w h b screen.ScaleFactor screenIndex
                 | None ->
                     return Error(CaptureError.ScreenNotFound screenIndex)
@@ -182,11 +182,11 @@ type WindowsCaptureService() =
                 match screenOpt with
                 | Some screen ->
                     let b = screen.VirtualBounds
-                    let s = screen.ScaleFactor.Value
-                    let x = int (Math.Round(b.X * s))
-                    let y = int (Math.Round(b.Y * s))
-                    let w = int (Math.Round(b.Width * s))
-                    let h = int (Math.Round(b.Height * s))
+                    let p = screen.PhysicalBounds
+                    let x = int (Math.Round p.X)
+                    let y = int (Math.Round p.Y)
+                    let w = int (Math.Round p.Width)
+                    let h = int (Math.Round p.Height)
                     return captureRect x y w h b screen.ScaleFactor screen.Index
                 | None ->
                     return Error CaptureError.CaptureApiNotAvailable
@@ -219,4 +219,28 @@ type WindowsCaptureService() =
                     |> Option.defaultValue (ScaleFactor.Create 1.0)
 
                 return captureRect (int vx) (int vy) (int vw) (int vh) bounds primaryScale 0
+            }
+
+        member _.CaptureAllScreensAsync() =
+            async {
+                let screens = ScreenEnumeration.getScreens()
+                if List.isEmpty screens then
+                    return Error CaptureError.CaptureApiNotAvailable
+                else
+                    let results = ResizeArray<CaptureResult>()
+                    let mutable firstError = None
+                    for screen in screens do
+                        if firstError.IsNone then
+                            let b = screen.VirtualBounds
+                            let p = screen.PhysicalBounds
+                            let x = int (Math.Round p.X)
+                            let y = int (Math.Round p.Y)
+                            let w = int (Math.Round p.Width)
+                            let h = int (Math.Round p.Height)
+                            match captureRect x y w h b screen.ScaleFactor screen.Index with
+                            | Ok r -> results.Add(r)
+                            | Error err -> firstError <- Some err
+                    match firstError with
+                    | Some err -> return Error err
+                    | None -> return Ok (results |> Seq.toList)
             }

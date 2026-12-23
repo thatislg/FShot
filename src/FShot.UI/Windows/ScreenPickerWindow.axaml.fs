@@ -101,7 +101,7 @@ type ScreenPickerWindow() as this =
                             let avBmp =
                                 new WriteableBitmap(
                                     PixelSize(targetW, targetH),
-                                    Vector(96.0, 96.0),
+                                    Avalonia.Vector(96.0, 96.0),
                                     Avalonia.Platform.PixelFormat.Bgra8888,
                                     Avalonia.Platform.AlphaFormat.Premul
                                 )

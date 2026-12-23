@@ -1901,7 +1901,7 @@ type CaptureCanvas() as this =
     member private this.CreateBitmap(result: CaptureResult) : WriteableBitmap =
         let bitmap = new WriteableBitmap(
             PixelSize(result.Width, result.Height),
-            Vector(96.0, 96.0),
+            Avalonia.Vector(96.0, 96.0),
             Avalonia.Platform.PixelFormat.Bgra8888,
             Avalonia.Platform.AlphaFormat.Premul
         )
@@ -1975,7 +1975,7 @@ type CaptureCanvas() as this =
             | Some _ ->
                 let localBounds = this.ToControlRect selection.Bounds
                 let selectionRect =
-                    Rect(
+                    Avalonia.Rect(
                         localBounds.X,
                         localBounds.Y,
                         localBounds.Width,
@@ -1983,10 +1983,10 @@ type CaptureCanvas() as this =
                     )
 
                 // Vẽ 4 strips đen mờ xung quanh vùng chọn.
-                context.FillRectangle(outerBrush, Rect(0.0, 0.0, fullBounds.Width, selectionRect.Y))
-                context.FillRectangle(outerBrush, Rect(0.0, selectionRect.Bottom, fullBounds.Width, fullBounds.Height - selectionRect.Bottom))
-                context.FillRectangle(outerBrush, Rect(0.0, selectionRect.Y, selectionRect.X, selectionRect.Height))
-                context.FillRectangle(outerBrush, Rect(selectionRect.Right, selectionRect.Y, fullBounds.Width - selectionRect.Right, selectionRect.Height))
+                context.FillRectangle(outerBrush, Avalonia.Rect(0.0, 0.0, fullBounds.Width, selectionRect.Y))
+                context.FillRectangle(outerBrush, Avalonia.Rect(0.0, selectionRect.Bottom, fullBounds.Width, fullBounds.Height - selectionRect.Bottom))
+                context.FillRectangle(outerBrush, Avalonia.Rect(0.0, selectionRect.Y, selectionRect.X, selectionRect.Height))
+                context.FillRectangle(outerBrush, Avalonia.Rect(selectionRect.Right, selectionRect.Y, fullBounds.Width - selectionRect.Right, selectionRect.Height))
             | None -> ()
         | _ ->
             // Chưa có vùng chọn: dimming tối toàn màn hình.
@@ -2020,7 +2020,7 @@ type CaptureCanvas() as this =
         | Some result ->
             let localBounds = this.ToControlRect selection.Bounds
             let selectionRect =
-                Rect(
+                Avalonia.Rect(
                     localBounds.X,
                     localBounds.Y,
                     localBounds.Width,
@@ -2125,7 +2125,7 @@ type CaptureCanvas() as this =
             | Some _ ->
                 let localBounds = this.ToControlRect selection.Bounds
                 let selRect =
-                    Rect(
+                    Avalonia.Rect(
                         localBounds.X,
                         localBounds.Y,
                         localBounds.Width,
@@ -2151,7 +2151,7 @@ type CaptureCanvas() as this =
                 let badgeY = if aboveY < 0.0 then selRect.Bottom + 8.0 else aboveY
                 let badgeX = selRect.X + 8.0
 
-                let badgeRect = Rect(badgeX, badgeY, badgeW, badgeH)
+                let badgeRect = Avalonia.Rect(badgeX, badgeY, badgeW, badgeH)
                 let bgBrush = new SolidColorBrush(Avalonia.Media.Color.FromArgb(0xCCuy, 0x1Euy, 0x29uy, 0x3Buy))
                 context.FillRectangle(bgBrush, badgeRect, 6.0f)
                 context.DrawText(badgeText, Avalonia.Point(badgeRect.X + paddingX, badgeRect.Y + paddingY))
@@ -2166,7 +2166,7 @@ type CaptureCanvas() as this =
             let box = annotation.BoundingBox
             let local = this.ToControlRect box
             let r =
-                Rect(
+                Avalonia.Rect(
                     local.X,
                     local.Y,
                     local.Width,
@@ -2209,10 +2209,10 @@ type CaptureCanvas() as this =
             // Khung nguồn = toàn bộ điểm ảnh physical của ảnh chụp; khung đích = toàn bộ bề mặt vẽ.
             match captureResult with
             | Some result ->
-                let sourceRect = Rect(0.0, 0.0, float result.Width, float result.Height)
+                let sourceRect = Avalonia.Rect(0.0, 0.0, float result.Width, float result.Height)
                 context.DrawImage(bitmap, sourceRect, this.Bounds)
             | None ->
-                let sourceRect = Rect(0.0, 0.0, float bitmap.PixelSize.Width, float bitmap.PixelSize.Height)
+                let sourceRect = Avalonia.Rect(0.0, 0.0, float bitmap.PixelSize.Width, float bitmap.PixelSize.Height)
                 context.DrawImage(bitmap, sourceRect, this.Bounds)
         | None ->
             // Chưa có capture result: vẽ nền xám nhạt để debug.
@@ -2495,8 +2495,8 @@ type CaptureCanvas() as this =
                 match renderModel.Selection with
                 | Some sel ->
                     let localBounds = this.ToControlRect sel.Bounds
-                    Rect(localBounds.X, localBounds.Y, localBounds.Width, localBounds.Height)
-                | None -> Rect(0.0, 0.0, this.Bounds.Width, this.Bounds.Height)
+                    Avalonia.Rect(localBounds.X, localBounds.Y, localBounds.Width, localBounds.Height)
+                | None -> Avalonia.Rect(0.0, 0.0, this.Bounds.Width, this.Bounds.Height)
 
             use _clip = context.PushClip(clipRect)
 

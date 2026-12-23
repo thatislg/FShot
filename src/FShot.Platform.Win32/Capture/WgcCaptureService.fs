@@ -53,8 +53,7 @@ type WgcCaptureService() =
         try
             let dev = device.Value
             let d3dDevice = direct3dDevice.Value
-            let width = int (Math.Round(screen.VirtualBounds.Width * screen.ScaleFactor.Value))
-            let height = int (Math.Round(screen.VirtualBounds.Height * screen.ScaleFactor.Value))
+            let (width, height) = screen.PhysicalSize
 
             if width <= 0 || height <= 0 then
                 Error CaptureError.SurfaceIsEmpty
@@ -205,4 +204,26 @@ type WgcCaptureService() =
                         }
                     else
                         return Error CaptureError.CaptureApiNotAvailable
+            }
+
+        member _.CaptureAllScreensAsync() =
+            async {
+                let screens = ScreenEnumeration.getScreens()
+                if List.isEmpty screens then
+                    return Error CaptureError.CaptureApiNotAvailable
+                else
+                    let results = ResizeArray<CaptureResult>()
+                    let mutable firstError = None
+                    for screen in screens do
+                        if firstError.IsNone then
+                            match ScreenEnumeration.getMonitorHandle screen.Index with
+                            | Some hmonitor ->
+                                match captureMonitor hmonitor screen with
+                                | Ok r -> results.Add(r)
+                                | Error err -> firstError <- Some err
+                            | None ->
+                                firstError <- Some (CaptureError.ScreenNotFound screen.Index)
+                    match firstError with
+                    | Some err -> return Error err
+                    | None -> return Ok (results |> Seq.toList)
             }

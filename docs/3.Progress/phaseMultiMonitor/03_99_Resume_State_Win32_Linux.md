@@ -5,6 +5,8 @@
 ## Bối cảnh
 
 - **macOS (`FShot.MacOS.slnf`)** đã hoàn tất toàn bộ tính năng Multi-Monitor Screen Picker, Per-Screen DPI, `PermissionGuideWindow` và vượt qua **570/570 tests**.
+- **Windows (`FShot.Platform.Win32` + `FShot.UI`)** đã hoàn tất toàn bộ Mục 2, sửa xung đột namespace `Avalonia.Rect` / `Avalonia.Vector` cho Visual Studio, build Release **0 warning / 0 error** và vượt qua **489/489 tests** (`FShot.Core.Tests` 276, `FShot.Rendering.Skia.Tests` 24, `FShot.UI.Tests` 189).
+- **Linux (`FShot.Platform.Linux`)** sẽ được hoàn thiện và kiểm thử trực tiếp trên máy Linux (Mục 3 bên dưới).
 - **Version đã được nâng đồng bộ lên `1.1.0`** trên cả 3 nền tảng:
   - `src/FShot.UI/FShot.UI.fsproj`: `1.1.0` / `1.1.0.0`
   - `FShot.Packaging/Package.appxmanifest`: `1.1.0.0`
@@ -31,26 +33,28 @@
 
 ---
 
-## 2. Checklist cần sửa trên **Windows** (`FShot.Platform.Win32`)
+## 2. Checklist **Windows** (`FShot.Platform.Win32`) — ✅ Đã hoàn tất
 
-- [ ] **`src/FShot.Platform.Win32/Screen/ScreenEnumeration.fs`** (quanh dòng 101):
+- [x] **`src/FShot.Platform.Win32/Screen/ScreenEnumeration.fs`**:
   - Điền `PhysicalBounds = physRect` (chính xác `rcMonitor` từ `GetMonitorInfo`).
-  - Tính `VirtualBounds = physRect / scale` (Logical DIP theo `GetDpiForMonitor`).
-  - `getScreenContainingPoint` (cho `GetCursorPos`): so khớp với **`s.PhysicalBounds`** thay vì `s.VirtualBounds`.
-- [ ] **`src/FShot.Platform.Win32/Capture/GraphicsCapture.fs`** (dòng 157):
+  - Tính `VirtualBounds = physRect / safeScale` (Logical DIP theo `GetDpiForMonitor`).
+  - `getScreenContainingPoint` (cho `GetCursorPos`): so khớp với **`s.ContainsPhysical point`**.
+- [x] **`src/FShot.Platform.Win32/Capture/GraphicsCapture.fs`**:
   - Dùng `screen.PhysicalBounds` khi gọi `BitBlt` (bỏ nhân `VirtualBounds * scale`).
   - Triển khai `CaptureAllScreensAsync()`.
-- [ ] **`src/FShot.Platform.Win32/Capture/WgcCaptureService.fs`** (dòng 115):
-  - Dùng `screen.PhysicalBounds` cho kích thước texture D3D11.
+- [x] **`src/FShot.Platform.Win32/Capture/WgcCaptureService.fs`**:
+  - Dùng `screen.PhysicalSize` cho kích thước texture D3D11.
   - Triển khai `CaptureAllScreensAsync()`.
-- [ ] **`src/FShot.Platform.Win32/Capture/CompositeCaptureService.fs`** (dòng 81):
-  - Ủy quyền `CaptureAllScreensAsync()` cho backend đang chọn.
-- [ ] **`src/FShot.Platform.Win32/Overlay/Win32OverlayPositioner.fs`** (nếu có):
-  - Dùng `physicalBounds` trực tiếp cho `SetWindowPos` (tránh nhân đôi `scale`).
-- [ ] Chạy kiểm tra trên Windows:
-  ```powershell
-  dotnet test FShot.sln -c Release
-  ```
+- [x] **`src/FShot.Platform.Win32/Capture/CompositeCaptureService.fs`**:
+  - Tổng quát hóa `tryCapture` và ủy quyền `CaptureAllScreensAsync()` cho backend đang chọn.
+- [x] **`src/FShot.Platform.Win32/Adapters/Win32OverlayPositioner.fs`**:
+  - Đã dùng `physicalBounds` trực tiếp cho `SetWindowPos`.
+- [x] **`src/FShot.UI/SkiaCanvas/CaptureCanvas.axaml.fs` & `src/FShot.UI/Windows/ScreenPickerWindow.axaml.fs`**:
+  - Bổ sung tiền tố tường minh `Avalonia.Rect` / `Avalonia.Vector` để tránh xung đột với `FShot.Core.Geometry` trong Visual Studio.
+- [x] Đã kiểm tra trên Windows:
+  - Build `FShot.Platform.Win32` & `FShot.UI` (`Release`): **0 Warning(s), 0 Error(s)**.
+  - Tests: `FShot.Core.Tests` **276/276**, `FShot.Rendering.Skia.Tests` **24/24**, `FShot.UI.Tests` **189/189** (**489/489 passed**).
+  - Tạo bộ cài / chạy thực tế qua Visual Studio: **OK**.
 
 ---
 
@@ -84,5 +88,6 @@
 
 ## 4. Lưu ý về CI/CD khi push `v1.1.0`
 
-- `macos-build.yml` build & test **`FShot.MacOS.slnf`** → sẽ PASS bình thường.
-- `ci.yml` và `release.yml` (Linux) chạy **`FShot.Linux.slnf`** → sẽ báo lỗi thiếu `PhysicalBounds` / `CaptureAllScreensAsync` cho đến khi hoàn tất Mục 3 ở trên.
+- `macos-build.yml` build & test **`FShot.MacOS.slnf`** → PASS.
+- `ci.yml` và `release.yml` (Linux) chạy **`FShot.Linux.slnf`** → đã có commit `48eabf4` bổ sung tương thích biên dịch `PhysicalBounds` / `CaptureAllScreensAsync`; phần hoàn thiện chi tiết Mục 3 sẽ được sửa và kiểm thử trực tiếp trên máy Linux.
+- Windows được build & đóng gói trực tiếp bằng **Visual Studio**.

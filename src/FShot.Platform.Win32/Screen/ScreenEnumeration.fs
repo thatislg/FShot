@@ -92,14 +92,23 @@ module ScreenEnumeration =
     let getScreens () : ScreenInfo list =
         enumerateMonitors ()
         |> List.mapi (fun index (hMonitor, info) ->
-            let bounds = toDomainRect info.Monitor
+            let physRect = toDomainRect info.Monitor
             let scale = getScaleFactor hMonitor
+            let safeScale = if scale > 0.0 then scale else 1.0
+            let virtualRect =
+                {
+                  X = physRect.X / safeScale
+                  Y = physRect.Y / safeScale
+                  Width = physRect.Width / safeScale
+                  Height = physRect.Height / safeScale
+                }
             {
               Index = index
               Name = sprintf "\\\\.\\DISPLAY%d" (index + 1)
               IsPrimary = (info.Flags &&& 1u) <> 0u
-              VirtualBounds = bounds
-              ScaleFactor = ScaleFactor.Create scale
+              VirtualBounds = virtualRect
+              PhysicalBounds = physRect
+              ScaleFactor = ScaleFactor.Create safeScale
             })
 
     /// Lấy màn hình theo chỉ số.
@@ -107,10 +116,10 @@ module ScreenEnumeration =
         getScreens ()
         |> List.tryFind (fun s -> s.Index = index)
 
-    /// Lấy màn hình chứa một điểm.
+    /// Lấy màn hình chứa một điểm tọa độ vật lý (pixel, từ GetCursorPos).
     let getScreenContainingPoint (point: Point) : ScreenInfo option =
         getScreens ()
-        |> List.tryFind (fun s -> s.Contains point)
+        |> List.tryFind (fun s -> s.ContainsPhysical point)
 
     /// Lấy HMONITOR (native handle) theo chỉ số màn hình, dùng cho WinRT GraphicsCaptureItem.
     let getMonitorHandle (index: int) : IntPtr option =
