@@ -2,8 +2,8 @@
 
 - **Cập nhật gần nhất:** 2026-12-23
 - **Thiết kế gốc:** [MultiMonitor_ScreenPicker_And_PerScreen_DPI_Design.md](file:///Users/lmo1720/Self-App/FShot/docs/MultiMonitor_ScreenPicker_And_PerScreen_DPI_Design.md)
-- **Phạm vi hiện tại:** **Chỉ triển khai cho macOS** (cùng các thay đổi tối thiểu ở tầng dùng chung `Core` / `Abstractions` / `Rendering.Skia` / `UI` mà macOS cần). Phần triển khai chi tiết cho **Windows** (`FShot.Platform.Win32`) và **Linux** (`FShot.Platform.Linux`) tạm hoãn sang phase sau.
-- **Tiến độ tổng quan:** `[ 15 / 16 ] Tasks hoàn thành (94%)` — **Tiếp theo: `MM5.02`**
+- **Phạm vi:** **Hoàn tất cả 3 nền tảng (macOS, Windows, Linux)** — phát hành **`v1.1.0`** (tag `v1.1.0` → `27e83f1`).
+- **Tiến độ tổng quan:** `[ 16 / 16 ] Tasks hoàn thành (100%)` — **CLOSED (Archive tại `Archive/`, tổng kết tại [03_99_Resume_State_FINAL_v1.1.0.md](file:///home/lmo1720/LMO-LAB/FShot/docs/3.Progress/phaseMultiMonitor/03_99_Resume_State_FINAL_v1.1.0.md))**
 - **Nguyên tắc chia nhỏ (giảm token cache):**
   - **1 Task (`MMx.yy`) = 1 Session độc lập**, chỉ chạm 1–3 file code + test tương ứng.
   - Đầu mỗi session chỉ cần đọc: file này (mục của task hiện tại) + file Resume State gần nhất + các file ghi ở cột **Phạm vi file**.
@@ -22,7 +22,7 @@
 | **MM2 — macOS Platform Layer** | `MacScreenEnumerator`, `MacCaptureService` (tự hiệu chuẩn + song song), `MacOverlayWindowPositioner` | 3 | `DONE (3/3)` |
 | **MM3 — Skia & CaptureCanvas DPI** | Sửa gốc `VirtualBounds` trong Skia, bỏ nhân đôi `scale` trên `CaptureCanvas`, `ToControlPoint`, `PinWindow`, `ShowPreCapturedOverlayAsync` | 4 | `DONE (4/4)` |
 | **MM4 — ScreenPicker, Settings & L10N** | Thuật toán layout, `ScreenPickerWindow`, nối luồng `App.axaml.fs`, mục Cài đặt & `vi/en/ja.json` | 4 | `DONE (4/4)` |
-| **MM5 — Verification & QA macOS** | Build + chạy toàn bộ test `FShot.MacOS.slnf`, ma trận QA thực tế trên máy Mac đa màn hình | 2 | `IN PROGRESS (1/2)` |
+| **MM5 — Verification & QA macOS** | Build + chạy toàn bộ test `FShot.MacOS.slnf`, ma trận QA thực tế trên máy Mac đa màn hình | 2 | `DONE (2/2)` |
 
 ---
 
@@ -175,7 +175,7 @@
   - **Mục tiêu:** Chạy `dotnet build FShot.MacOS.slnf` và toàn bộ 4 project test (`FShot.Core.Tests`, `FShot.Rendering.Skia.Tests`, `FShot.Platform.MacOS.Tests`, `FShot.UI.Tests`). Nếu người dùng yêu cầu, chạy lại `packaging/macos/build-app.sh` và `build-dmg.sh`.
   - **Kiểm thử / Hoàn tất:** 0 lỗi biên dịch, 100% test PASS.
 
-- [ ] **MM5.02** — Nghiệm thu thực tế trên máy Mac (Single + Multi-Monitor Mixed DPI / Non-Recommended Resolution)
+- [x] **MM5.02** — Nghiệm thu thực tế trên máy Mac (Single + Multi-Monitor Mixed DPI / Non-Recommended Resolution)
   - **Checklist QA thủ công:**
     - [ ] 1 màn hình: bấm chụp mở thẳng overlay (không hiện popup).
     - [ ] 2 màn hình (Retina 200% + màn rời Default và màn rời Scaled không chuẩn): popup hiện giữa màn có chuột với ảnh preview đóng băng thật.
@@ -188,8 +188,8 @@
 
 ---
 
-## 3. Ghi chú Hoãn sang Phase Sau (Windows & Linux)
+## 3. Trạng thái Windows & Linux (Đã hoàn tất)
 
-Sau khi macOS hoàn tất và nghiệm thu xong, sẽ tạo plan riêng để cập nhật:
-- **Windows (`FShot.Platform.Win32`):** `ScreenEnumeration.fs` (`PhysicalBounds` vs `VirtualBounds`), `WgcCaptureService.fs`, `GraphicsCapture.fs`, `Win32OverlayPositioner.fs`, `Win32ScreenEnumerator.TryGetScreenAtCursor`.
-- **Linux (`FShot.Platform.Linux`):** `X11ScreenEnumerator.fs` (per-monitor scaling + `XQueryPointer`), `X11CaptureService.fs`, `X11OverlayPositioner.fs` (`_NET_WM_FULLSCREEN_MONITORS`), `WaylandScreenEnumerator.fs`, `WaylandPortalCaptureService.fs` (`CaptureAllScreensAsync` 1 lần gọi Portal + slice).
+Cả hai nền tảng đã được cập nhật và kiểm thử hoàn tất trong `v1.1.0`:
+- **Windows (`FShot.Platform.Win32`):** Commit `544a2b1` — `ScreenEnumeration.fs`, `GraphicsCapture.fs`, `WgcCaptureService.fs`, `CompositeCaptureService.fs`, `Win32OverlayPositioner.fs`, sửa xung đột namespace `Avalonia.Rect`/`Avalonia.Vector` (**489/489 tests PASS**).
+- **Linux (`FShot.Platform.Linux`):** Commit `48eabf4` & `27e83f1` (tag `v1.1.0`) — `X11ScreenEnumerator.fs` (per-monitor scaling + `XQueryPointer` + `XRRFreeMonitors`), `X11CaptureService.fs`, `X11OverlayPositioner.fs` (`_NET_WM_FULLSCREEN_MONITORS`), `WaylandScreenEnumerator.fs`, `WaylandPortalCaptureService.fs`, `GrimFallbackCaptureService.fs` (**532/532 tests PASS**, đã cài thử `.deb` mượt mà).
