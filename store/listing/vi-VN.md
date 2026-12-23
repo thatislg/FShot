@@ -18,7 +18,11 @@ F-Shot hoạt động hoàn toàn offline. Không tài khoản, không quảng c
 
 ## What's new in this version
 ```
-Phiên bản đầu tiên trên Microsoft Store.
+v1.1.0
+- Thêm bảng chọn màn hình (Screen Picker) khi dùng nhiều màn hình kèm ảnh xem trước, nhãn Chính / Đang có chuột, thông tin độ phân giải & DPI, hỗ trợ phím tắt 1–9, Enter và Esc.
+- Thêm tùy chọn hành vi khi chụp trên nhiều màn hình: hiện bảng chọn kèm xem trước (mặc định) hoặc tự động chụp màn hình đang có con trỏ chuột.
+- Cải thiện độ chính xác DPI theo từng màn hình trên Windows (dùng tọa độ vật lý gốc cho liệt kê màn hình, chụp WGC/GDI và nhận diện vị trí chuột).
+- Sửa lỗi tỷ lệ hiển thị và ánh xạ tọa độ overlay trên các màn hình khác DPI hoặc độ phân giải không chuẩn.
 ```
 
 ## Product features
@@ -45,7 +49,7 @@ Lưu PNG vào thư mục bạn chọn
 Ghim ảnh chụp nổi trên các cửa sổ khác
 ```
 ```
-Chụp đúng trên nhiều màn hình và màn hình khác DPI
+Bảng chọn màn hình kèm ảnh xem trước và chụp chính xác trên nhiều màn hình khác DPI
 ```
 ```
 Chạy gọn trong khay hệ thống, có thể khởi động cùng Windows

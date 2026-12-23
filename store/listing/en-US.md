@@ -18,7 +18,11 @@ F-Shot works fully offline. It has no account, no ads and no telemetry; your scr
 
 ## What's new in this version
 ```
-First release on the Microsoft Store.
+v1.1.0
+- Added multi-monitor Screen Picker with live previews, badges (Primary / Cursor here), resolution and DPI info, and keyboard shortcuts (1–9, Enter, Esc).
+- Added a setting to choose multi-monitor capture behavior: ask with preview (default) or automatically capture the monitor under the cursor.
+- Improved per-screen DPI accuracy on Windows (native physical bounds for screen enumeration, WGC/GDI capture, and cursor detection).
+- Fixed overlay scaling and coordinate mapping on mixed-DPI and non-standard resolution displays.
 ```
 
 ## Product features
@@ -45,7 +49,7 @@ Save as PNG to the folder you choose
 Pin a screenshot on top of other windows
 ```
 ```
-Correct capture on multi-monitor and mixed-DPI setups
+Multi-monitor Screen Picker with live previews and accurate mixed-DPI capture
 ```
 ```
 Runs quietly in the system tray and can start with Windows
