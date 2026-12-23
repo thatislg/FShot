@@ -69,6 +69,12 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.1.0" date="2026-12-23">
+      <description>
+        <p>Multi-monitor screen picker, per-screen DPI handling, X11 EWMH fullscreen monitor
+           support, and CaptureAllScreensAsync across Linux backends.</p>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-12-20">
       <description>
         <p>First Linux release: X11 and Wayland capture, global hotkeys via portal,

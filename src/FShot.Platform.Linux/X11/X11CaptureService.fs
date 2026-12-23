@@ -119,30 +119,30 @@ type X11CaptureService(screens: FShot.Platform.Abstractions.Screen.IScreenEnumer
                 finally
                     NativeX11Capture.XCloseDisplay(display) |> ignore
 
+    let captureScreen (screen: FShot.Platform.Abstractions.Screen.ScreenInfo) : Result<CaptureResult, CaptureError> =
+        let phys =
+            if screen.PhysicalBounds.Width > 0.0 && screen.PhysicalBounds.Height > 0.0 then
+                screen.PhysicalBounds
+            else
+                FShot.Platform.Abstractions.Screen.ScreenInfo.ComputePhysicalBounds screen.VirtualBounds screen.ScaleFactor
+        let x = int (Math.Round phys.X)
+        let y = int (Math.Round phys.Y)
+        let w = int (Math.Round phys.Width)
+        let h = int (Math.Round phys.Height)
+        captureRect x y w h screen.VirtualBounds screen.ScaleFactor screen.Index
+
     interface ICaptureService with
         member _.CaptureScreenAsync(screenIndex) =
             async {
                 match screens.GetScreens() |> List.tryFind (fun s -> s.Index = screenIndex) with
-                | Some screen ->
-                    let s = screen.ScaleFactor.Value
-                    let x = int (Math.Round(screen.VirtualBounds.X * s))
-                    let y = int (Math.Round(screen.VirtualBounds.Y * s))
-                    let w = int (Math.Round(screen.VirtualBounds.Width * s))
-                    let h = int (Math.Round(screen.VirtualBounds.Height * s))
-                    return captureRect x y w h screen.VirtualBounds screen.ScaleFactor screenIndex
+                | Some screen -> return captureScreen screen
                 | None -> return Error(CaptureError.ScreenNotFound screenIndex)
             }
 
         member _.CaptureCursorScreenAsync() =
             async {
                 match screens.TryGetScreenAtCursor() with
-                | Some screen ->
-                    let s = screen.ScaleFactor.Value
-                    let x = int (Math.Round(screen.VirtualBounds.X * s))
-                    let y = int (Math.Round(screen.VirtualBounds.Y * s))
-                    let w = int (Math.Round(screen.VirtualBounds.Width * s))
-                    let h = int (Math.Round(screen.VirtualBounds.Height * s))
-                    return captureRect x y w h screen.VirtualBounds screen.ScaleFactor screen.Index
+                | Some screen -> return captureScreen screen
                 | None -> return Error CaptureError.CaptureApiNotAvailable
             }
 
@@ -158,7 +158,7 @@ type X11CaptureService(screens: FShot.Platform.Abstractions.Screen.IScreenEnumer
                     return captureRect 0 0 w h bounds scale 0
             }
 
-        member this.CaptureAllScreensAsync() =
+        member _.CaptureAllScreensAsync() =
             async {
                 let allScreens = screens.GetScreens()
                 if List.isEmpty allScreens then
@@ -168,8 +168,7 @@ type X11CaptureService(screens: FShot.Platform.Abstractions.Screen.IScreenEnumer
                     let mutable firstErr: CaptureError option = None
                     for s in allScreens do
                         if firstErr.IsNone then
-                            let! res = (this :> ICaptureService).CaptureScreenAsync s.Index
-                            match res with
+                            match captureScreen s with
                             | Ok r -> results.Add(r)
                             | Error e -> firstErr <- Some e
                     match firstErr with

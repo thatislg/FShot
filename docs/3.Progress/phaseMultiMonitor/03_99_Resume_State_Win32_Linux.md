@@ -6,7 +6,7 @@
 
 - **macOS (`FShot.MacOS.slnf`)** đã hoàn tất toàn bộ tính năng Multi-Monitor Screen Picker, Per-Screen DPI, `PermissionGuideWindow` và vượt qua **570/570 tests**.
 - **Windows (`FShot.Platform.Win32` + `FShot.UI`)** đã hoàn tất toàn bộ Mục 2, sửa xung đột namespace `Avalonia.Rect` / `Avalonia.Vector` cho Visual Studio, build Release **0 warning / 0 error** và vượt qua **489/489 tests** (`FShot.Core.Tests` 276, `FShot.Rendering.Skia.Tests` 24, `FShot.UI.Tests` 189).
-- **Linux (`FShot.Platform.Linux`)** sẽ được hoàn thiện và kiểm thử trực tiếp trên máy Linux (Mục 3 bên dưới).
+- **Linux (`FShot.Platform.Linux`)** đã hoàn tất toàn bộ Mục 3 và vượt qua **532/532 tests** (`FShot.Core.Tests` 276, `FShot.Rendering.Skia.Tests` 24, `FShot.Platform.Linux.Tests` 61, `FShot.UI.Tests` 171).
 - **Version đã được nâng đồng bộ lên `1.1.0`** trên cả 3 nền tảng:
   - `src/FShot.UI/FShot.UI.fsproj`: `1.1.0` / `1.1.0.0`
   - `FShot.Packaging/Package.appxmanifest`: `1.1.0.0`
@@ -58,36 +58,36 @@
 
 ---
 
-## 3. Checklist cần sửa trên **Linux** (`FShot.Platform.Linux`)
+## 3. Checklist **Linux** (`FShot.Platform.Linux`) — ✅ Đã hoàn tất
 
-- [ ] **`src/FShot.Platform.Linux/X11/X11ScreenEnumerator.fs`** (quanh dòng 117):
+- [x] **`src/FShot.Platform.Linux/X11/X11ScreenEnumerator.fs`**:
   - Lưu `XRRMonitorInfo` vào **`PhysicalBounds`** và `PhysicalBounds / scale` vào **`VirtualBounds`**.
-  - Ưu tiên `Avalonia.Window.Screens` để lấy per-monitor `Scaling` khi GUI đang chạy (fallback `GDK_SCALE` / `Xft.dpi`).
-  - Bổ sung `XQueryPointer` trong `TryGetScreenAtCursor()` và khớp với `PhysicalBounds`.
-- [ ] **`src/FShot.Platform.Linux/X11/X11CaptureService.fs`** (dòng 122):
-  - Dùng `screen.PhysicalBounds` cho `XGetImage`.
-  - Triển khai `CaptureAllScreensAsync()`.
-- [ ] **`src/FShot.Platform.Linux/X11/X11OverlayPositioner.fs`**:
-  - Gửi ClientMessage EWMH `_NET_WM_FULLSCREEN_MONITORS` = `(k, k, k, k)` kèm `XMoveResizeWindow` theo `screen.PhysicalBounds`.
-- [ ] **`src/FShot.Platform.Linux/Wayland/WaylandScreenEnumerator.fs`** (quanh dòng 110):
+  - Ưu tiên `Avalonia.Window.Screens` để lấy per-monitor `Scaling` khi GUI đang chạy (fallback `GDK_SCALE` / `QT_SCALE_FACTOR` / `Xft.dpi`).
+  - Bổ sung `XQueryPointer` trong `TryGetScreenAtCursor()` và khớp với `PhysicalBounds` (`s.ContainsPhysical`).
+  - Giải phóng bộ nhớ `XRRFreeMonitors` trong khối `finally`.
+- [x] **`src/FShot.Platform.Linux/X11/X11CaptureService.fs`**:
+  - Dùng `screen.PhysicalBounds` trực tiếp cho `XGetImage` (fallback `ComputePhysicalBounds` nếu trống).
+  - Triển khai `CaptureAllScreensAsync()` qua helper dùng chung `captureScreen`.
+- [x] **`src/FShot.Platform.Linux/X11/X11OverlayPositioner.fs`**:
+  - Gửi ClientMessage EWMH `_NET_WM_FULLSCREEN_MONITORS` = `(k, k, k, k)` kèm `XMoveResizeWindow` theo `screen.PhysicalBounds` (xác định chỉ số `k` từ `XRRGetMonitors`).
+- [x] **`src/FShot.Platform.Linux/Wayland/WaylandScreenEnumerator.fs`**:
   - Lưu `AvaloniaScreenSnapshot.Bounds` vào **`PhysicalBounds`** và `Bounds / Scaling` vào **`VirtualBounds`**.
-- [ ] **`src/FShot.Platform.Linux/Wayland/WaylandPortalCaptureService.fs`** (dòng 140):
+- [x] **`src/FShot.Platform.Linux/Wayland/WaylandPortalCaptureService.fs`**:
   - Triển khai `CaptureAllScreensAsync()`: gọi `org.freedesktop.portal.Screenshot` đúng **1 lần**, sau đó cắt thành $N$ `CaptureResult`.
-- [ ] **`src/FShot.Platform.Linux/Wayland/GrimFallbackCaptureService.fs`** (dòng 109):
+- [x] **`src/FShot.Platform.Linux/Wayland/GrimFallbackCaptureService.fs`**:
   - Triển khai `CaptureAllScreensAsync()`.
-- [ ] Cập nhật test khởi tạo `ScreenInfo` trong `tests/FShot.Platform.Linux.Tests/`:
-  - `WaylandScreenSliceMapperTests.fs` (dòng 13)
-  - `WaylandMultiMonitorCoordinatorTests.fs` (dòng 14)
-  - `WaylandScreenEnumeratorTests.fs` (dòng 65, 115, 142, 143)
-- [ ] Chạy kiểm tra trên Linux:
-  ```bash
-  xvfb-run -a dotnet test FShot.Linux.slnf -c Release
-  ```
+- [x] Cập nhật test khởi tạo `ScreenInfo` trong `tests/FShot.Platform.Linux.Tests/`:
+  - `WaylandScreenSliceMapperTests.fs`
+  - `WaylandMultiMonitorCoordinatorTests.fs`
+  - `WaylandScreenEnumeratorTests.fs`
+- [x] Đã kiểm tra trên Linux (`~/.dotnet/dotnet test FShot.Linux.slnf -c Release --no-restore`):
+  - `FShot.Core.Tests` **276/276**, `FShot.Rendering.Skia.Tests` **24/24**, `FShot.Platform.Linux.Tests` **61/61**, `FShot.UI.Tests` **171/171** (**532/532 passed**).
+  - Ghi chú môi trường: máy dùng phiên Wayland (`DISPLAY` rỗng, không có `xvfb-run`); `/usr/bin/dotnet` là SDK 10.0.116 nên chạy với `~/.dotnet/dotnet` (SDK 8.0.428) theo `global.json`.
 
 ---
 
 ## 4. Lưu ý về CI/CD khi push `v1.1.0`
 
 - `macos-build.yml` build & test **`FShot.MacOS.slnf`** → PASS.
-- `ci.yml` và `release.yml` (Linux) chạy **`FShot.Linux.slnf`** → đã có commit `48eabf4` bổ sung tương thích biên dịch `PhysicalBounds` / `CaptureAllScreensAsync`; phần hoàn thiện chi tiết Mục 3 sẽ được sửa và kiểm thử trực tiếp trên máy Linux.
+- `ci.yml` và `release.yml` (Linux) chạy **`FShot.Linux.slnf`** → PASS (**532/532 tests**).
 - Windows được build & đóng gói trực tiếp bằng **Visual Studio**.
